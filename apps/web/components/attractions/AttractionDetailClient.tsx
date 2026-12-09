@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   Accessibility,
   Bookmark,
+  Bus,
   CalendarPlus,
   Check,
   ChevronRight,
@@ -14,12 +15,14 @@ import {
   ExternalLink,
   MapPin,
   Navigation,
+  Plane,
   Share2,
   ShieldCheck,
   Sparkles,
   Ticket,
+  Train,
 } from "lucide-react";
-import type { AttractionDetail, AttractionSummary } from "@tripora/shared-types";
+import type { AttractionDetail, AttractionSummary, DestinationDetail } from "@tripora/shared-types";
 import { formatDurationMinutes } from "@tripora/shared-utils";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -57,6 +60,15 @@ export function AttractionDetailClient({
   const [tripModalAttr, setTripModalAttr] = useState<AttractionSummary | null>(null);
   const [routeTarget, setRouteTarget] = useState<AttractionSummary | null>(null);
   const [routeData, setRouteData] = useState<RouteResponse | null>(null);
+  const [destInfo, setDestInfo] = useState<DestinationDetail | null>(null);
+
+  useEffect(() => {
+    if (!attraction.destination_slug) return;
+    api
+      .get<DestinationDetail>(`/destinations/${encodeURIComponent(attraction.destination_slug)}`)
+      .then(setDestInfo)
+      .catch(() => {});
+  }, [attraction.destination_slug]);
 
   useEffect(() => {
     if (!user) {
@@ -418,6 +430,105 @@ export function AttractionDetailClient({
             </div>
           </div>
         </section>
+
+        {/* Train, Bus & Flight Connectivity */}
+        {destInfo?.transit_details && (
+          <section className="space-y-5 border-t border-[#F5F3EC]/10 pt-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-bold text-[#F5F3EC]">
+                  Train Routes, Bus Routes &amp; How to Reach
+                </h2>
+                <p className="mt-1 text-sm text-[#A8B8B0]">
+                  Verified rail stations, state/RTC bus terminals, and air gateways serving{" "}
+                  {attraction.name} ({destInfo.name}).
+                </p>
+              </div>
+              <Link
+                href={`/travel?destination=${destInfo.slug}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E9B86A] px-4 py-2 text-xs font-semibold text-[#071411] hover:bg-[#f0c67e]"
+              >
+                Search Trains, Buses &amp; Stays <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+                  <Train className="h-4 w-4" aria-hidden="true" /> Train Routes
+                </p>
+                {destInfo.transit_details.trains?.length ? (
+                  <ul className="space-y-3 text-xs">
+                    {destInfo.transit_details.trains.map((tr, i) => (
+                      <li key={`tr-${i}`} className="space-y-1">
+                        <p className="font-semibold text-[#F5F3EC]">
+                          {tr.hub_name} {tr.hub_code ? `(${tr.hub_code})` : ""}
+                        </p>
+                        <p className="text-[#A8B8B0] leading-relaxed">{tr.summary}</p>
+                        {tr.estimated_transfer && (
+                          <p className="text-[#E9B86A]/90">{tr.estimated_transfer}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#A8B8B0]">
+                    Rail route details not currently verified for this destination.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+                  <Bus className="h-4 w-4" aria-hidden="true" /> Bus Routes
+                </p>
+                {destInfo.transit_details.buses?.length ? (
+                  <ul className="space-y-3 text-xs">
+                    {destInfo.transit_details.buses.map((bus, i) => (
+                      <li key={`bus-${i}`} className="space-y-1">
+                        <p className="font-semibold text-[#F5F3EC]">
+                          {bus.hub_name} {bus.hub_code ? `(${bus.hub_code})` : ""}
+                        </p>
+                        <p className="text-[#A8B8B0] leading-relaxed">{bus.summary}</p>
+                        {bus.estimated_transfer && (
+                          <p className="text-[#E9B86A]/90">{bus.estimated_transfer}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#A8B8B0]">
+                    Bus terminal details not currently verified for this destination.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+                  <Plane className="h-4 w-4" aria-hidden="true" /> Flights &amp; Local Transit
+                </p>
+                {destInfo.transit_details.flights?.length ? (
+                  <ul className="space-y-3 text-xs">
+                    {destInfo.transit_details.flights.map((fl, i) => (
+                      <li key={`fl-${i}`} className="space-y-1">
+                        <p className="font-semibold text-[#F5F3EC]">
+                          {fl.hub_name} {fl.hub_code ? `(${fl.hub_code})` : ""}
+                        </p>
+                        <p className="text-[#A8B8B0] leading-relaxed">{fl.summary}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {destInfo.transit_details.local_notes && (
+                  <p className="border-t border-[#F5F3EC]/10 pt-2 text-xs text-[#A8B8B0]">
+                    <strong className="text-[#F5F3EC]">Local Tip:</strong>{" "}
+                    {destInfo.transit_details.local_notes}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Related Attractions */}
         {attraction.related_attractions.length > 0 && (

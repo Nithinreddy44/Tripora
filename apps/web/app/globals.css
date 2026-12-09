@@ -184,7 +184,6 @@ dialog::backdrop {
 /* Ensure MapLibre canvas fills its container regardless of Tailwind canvas preflight */
 .maplibregl-map {
   width: 100%;
-  height: 100%;
 }
 .maplibregl-canvas {
   width: 100% !important;

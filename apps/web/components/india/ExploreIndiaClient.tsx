@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Compass, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
@@ -51,6 +52,7 @@ interface IndiaPlaceSearchItem {
 }
 
 export function ExploreIndiaClient() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<"all" | "state" | "union_territory">("all");
   const [category, setCategory] = useState("");
@@ -189,6 +191,9 @@ export function ExploreIndiaClient() {
           zoom={4}
           markers={mapMarkers}
           heightClass="h-[380px]"
+          onSelectMarker={(m) => {
+            if (m.slug) router.push(`/india/${m.slug}`);
+          }}
         />
       </section>
 
@@ -202,8 +207,8 @@ export function ExploreIndiaClient() {
             {searchData.items.map((place) => (
               <Link
                 key={place.id}
-                href={`/destinations/${place.destination_slug}?attraction=${place.slug}`}
-                className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-4 space-y-1.5 hover:border-[#E9B86A]/45 transition-colors"
+                href={`/attractions/${place.slug}`}
+                className="tripora-card rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-4 space-y-1.5 hover:border-[#E9B86A]/45"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-semibold uppercase tracking-wider text-[#E9B86A]">
