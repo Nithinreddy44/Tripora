@@ -15,7 +15,7 @@ const SERVER_API =
 async function fetchStateDetail(slug: string): Promise<StateDetailPayload | null> {
   try {
     const res = await fetch(`${SERVER_API}/india/states/${encodeURIComponent(slug)}`, {
-      cache: "no-store",
+      next: { revalidate: 300 },
     });
     if (!res.ok) return null;
     return res.json();

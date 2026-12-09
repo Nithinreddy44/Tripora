@@ -326,7 +326,7 @@ async def discover_india_state_places(
     if cleaned_district:
         hub_names = [cleaned_district]
     else:
-        hub_names = [d.name for d in districts[:3]]
+        hub_names = [d.name for d in districts[:1]]
         if not hub_names and state_reg.capital:
             hub_names = [state_reg.capital.split("/")[0].strip()]
 
