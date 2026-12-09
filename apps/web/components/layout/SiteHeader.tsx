@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookMarked, Menu, Search, ShieldCheck, User, X } from "lucide-react";
+import { Bell, BookMarked, Menu, Monitor, Moon, Search, ShieldCheck, Sun, User, X } from "lucide-react";
 import { TriporaLogo } from "@/components/brand/TriporaLogo";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
+import { useTheme } from "@/lib/theme-context";
 import { MobileBottomNav } from "./MobileBottomNav";
 
 const NAV_LINKS = [
@@ -22,6 +23,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { currency, setCurrency, locale, setLocale, t } = useLocale();
+  const { theme, cycleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -137,6 +139,21 @@ export function SiteHeader() {
               <option value="ml" className="bg-[#0b1c18]">ML</option>
               <option value="kn" className="bg-[#0b1c18]">KN</option>
             </select>
+            <button
+              type="button"
+              onClick={cycleTheme}
+              aria-label={`Theme: ${theme} (click to switch)`}
+              title={`Theme: ${theme === "system" ? "Device Auto" : theme === "light" ? "Light" : "Dark"}`}
+              className="rounded-md p-1.5 text-[#A8B8B0] hover:bg-[#102B26] hover:text-[#F5F3EC] transition-colors cursor-pointer"
+            >
+              {theme === "light" ? (
+                <Sun className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+              ) : theme === "dark" ? (
+                <Moon className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+              ) : (
+                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
           {user ? (
@@ -262,6 +279,22 @@ export function SiteHeader() {
               <option value="ml">ML</option>
               <option value="kn">KN</option>
             </select>
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              aria-label={`Theme: ${theme}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-2 text-xs text-[#F5F3EC]"
+            >
+              {theme === "light" ? (
+                <Sun className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+              ) : theme === "dark" ? (
+                <Moon className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+              ) : (
+                <Monitor className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+              )}
+              {theme === "system" ? "Device" : theme === "light" ? "Light" : "Dark"}
+            </button>
 
             {user ? (
               <>

@@ -14,9 +14,17 @@ export function PwaRegister() {
     window.addEventListener("online", goOnline);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Ignore service worker registration errors in unsupported contexts
-      });
+      const isLocal =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      if (isLocal) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => void r.unregister());
+        });
+      } else {
+        navigator.serviceWorker.register("/sw.js").catch(() => {
+          // Ignore service worker registration errors in unsupported contexts
+        });
+      }
     }
 
     return () => {

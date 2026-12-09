@@ -223,3 +223,70 @@ dialog::backdrop {
     transform: none !important;
   }
 }
+
+/* Light mode theme (explicit or automatic via device prefers-color-scheme) */
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #F5F3EC;
+  color: #071411;
+}
+
+html[data-theme="light"] .bg-\[\#071411\],
+html[data-theme="light"] .bg-\[\#071411\]\/95,
+html[data-theme="light"] .bg-\[\#071411\]\/90,
+html[data-theme="light"] .bg-\[\#071411\]\/80,
+html[data-theme="light"] .bg-\[\#071411\]\/70,
+html[data-theme="light"] .bg-\[\#050f0c\] {
+  background-color: #F5F3EC !important;
+  color: #071411;
+}
+
+html[data-theme="light"] .bg-\[\#0b1f1a\],
+html[data-theme="light"] .bg-\[\#0b1c18\],
+html[data-theme="light"] .bg-\[\#0b1c18\]\/80,
+html[data-theme="light"] .bg-\[\#0c1e1a\],
+html[data-theme="light"] .bg-\[\#102B26\],
+html[data-theme="light"] .bg-\[\#102B26\]\/90,
+html[data-theme="light"] .bg-\[\#102B26\]\/75,
+html[data-theme="light"] .bg-\[\#102B26\]\/70,
+html[data-theme="light"] .bg-\[\#102B26\]\/65,
+html[data-theme="light"] .bg-\[\#102B26\]\/55,
+html[data-theme="light"] .bg-\[\#102B26\]\/50 {
+  background-color: #FFFFFF !important;
+  color: #071411;
+}
+
+html[data-theme="light"] .text-\[\#F5F3EC\],
+html[data-theme="light"] .text-\[\#F5F3EC\]\/90,
+html[data-theme="light"] .text-\[\#F5F3EC\]\/85 {
+  color: #071411 !important;
+}
+
+/* Preserve light text inside solid emerald/indigo/dark-photo overlays */
+html[data-theme="light"] .bg-\[\#1D7162\] .text-\[\#F5F3EC\],
+html[data-theme="light"] .bg-\[\#1D7162\].text-\[\#F5F3EC\],
+html[data-theme="light"] .bg-gradient-to-t .text-\[\#F5F3EC\] {
+  color: #F5F3EC !important;
+}
+
+html[data-theme="light"] .text-\[\#A8B8B0\],
+html[data-theme="light"] .text-\[\#A7B7B0\],
+html[data-theme="light"] .text-\[\#A7B7B0\]\/85 {
+  color: #475B53 !important;
+}
+
+html[data-theme="light"] .text-\[\#E9B86A\] {
+  color: #B47412 !important;
+}
+
+html[data-theme="light"] .border-\[\#F5F3EC\]\/10,
+html[data-theme="light"] .border-\[\#F5F3EC\]\/12,
+html[data-theme="light"] .border-\[\#F5F3EC\]\/15,
+html[data-theme="light"] .border-\[\#F5F3EC\]\/20 {
+  border-color: rgba(16, 43, 38, 0.14) !important;
+}
+
+html[data-theme="light"] header.bg-transparent {
+  background-color: rgba(245, 243, 236, 0.88) !important;
+  backdrop-filter: blur(12px);
+}
