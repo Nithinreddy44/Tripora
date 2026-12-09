@@ -353,7 +353,7 @@ async def discover_india_state_places(
             center_lat, center_lon = lat, lon
             center_resolved = True
 
-        candidates = await geoapify_adapter.search_places(
+        candidates = await geoapify_adapter.search_nearby_places(
             db,
             latitude=lat,
             longitude=lon,
@@ -379,7 +379,7 @@ async def discover_india_state_places(
             )
 
     if not places and state_reg.latitude is not None and state_reg.longitude is not None:
-        fallback = await geoapify_adapter.search_places(
+        fallback = await geoapify_adapter.search_nearby_places(
             db,
             latitude=state_reg.latitude,
             longitude=state_reg.longitude,
