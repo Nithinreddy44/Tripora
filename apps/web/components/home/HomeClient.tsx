@@ -154,10 +154,7 @@ export function HomeClient({
   const { formatMoney, t } = useLocale();
 
   const [selectedDest, setSelectedDest] = useState<DestinationSummary | null>(
-    () =>
-      initialDestinations.find((d) => d.slug === "rameswaram-india") ??
-      initialDestinations[0] ??
-      null
+    () => initialDestinations[0] ?? null
   );
   const [globeZoom, setGlobeZoom] = useState<
     "earth" | "continent" | "country" | "region" | "destination"
@@ -165,17 +162,16 @@ export function HomeClient({
   const [previewDay, setPreviewDay] = useState(0);
 
   // Interactive AI Planner Preview state (connects to real /api/v1/assistant/chat)
-  const [aiPrompt, setAiPrompt] = useState("How many days do I need in Rameswaram?");
+  const [aiPrompt, setAiPrompt] = useState(
+    "Plan a 3-day trip with heritage, nature, and local food"
+  );
   const [aiReply, setAiReply] = useState<string | null>(null);
   const [aiModeLabel, setAiModeLabel] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     if (initialDestinations.length > 0 && !selectedDest) {
-      setSelectedDest(
-        initialDestinations.find((d) => d.slug === "rameswaram-india") ??
-          initialDestinations[0]
-      );
+      setSelectedDest(initialDestinations[0]);
     }
   }, [initialDestinations, selectedDest]);
 
@@ -239,7 +235,7 @@ export function HomeClient({
         llm_configured: boolean;
         provider: string;
       }>("/assistant/chat", {
-        destination_slug: "rameswaram-india",
+        destination_slug: selectedDest?.slug || initialDestinations[0]?.slug,
         message: aiPrompt.trim(),
       });
       setAiReply(res.answer);
@@ -256,8 +252,7 @@ export function HomeClient({
     }
   };
 
-  const rameswaramDest =
-    initialDestinations.find((d) => d.slug === "rameswaram-india") ?? initialDestinations[0];
+  const spotlightDest = selectedDest ?? initialDestinations[0] ?? null;
 
   return (
     <div ref={rootRef} className="bg-[#071411] text-[#F5F3EC]">
@@ -328,49 +323,48 @@ export function HomeClient({
                   <button
                     type="button"
                     onClick={() => {
-                      const indiaDest = initialDestinations.find((d) => d.country_name === "India");
-                      if (indiaDest) setSelectedDest(indiaDest);
+                      if (spotlightDest) setSelectedDest(spotlightDest);
                       setGlobeZoom("country");
                     }}
                     className={`cursor-pointer transition-colors ${
                       globeZoom === "country" ? "font-semibold text-[#E9B86A]" : "text-[#A8B8B0] hover:text-[#F5F3EC]"
                     }`}
                   >
-                    India
+                    {spotlightDest?.country_name || "Global"}
                   </button>
                   <span aria-hidden="true" className="text-[#A8B8B0]/50">→</span>
                   <button
                     type="button"
                     onClick={() => {
-                      if (rameswaramDest) setSelectedDest(rameswaramDest);
+                      if (spotlightDest) setSelectedDest(spotlightDest);
                       setGlobeZoom("region");
                     }}
                     className={`cursor-pointer transition-colors ${
                       globeZoom === "region" ? "font-semibold text-[#E9B86A]" : "text-[#A8B8B0] hover:text-[#F5F3EC]"
                     }`}
                   >
-                    Tamil Nadu
+                    {spotlightDest?.region_name || spotlightDest?.country_name || "Region"}
                   </button>
                   <span aria-hidden="true" className="text-[#A8B86A]">→</span>
-                  {rameswaramDest && (
+                  {spotlightDest && (
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedDest(rameswaramDest);
+                        setSelectedDest(spotlightDest);
                         setGlobeZoom("destination");
                       }}
                       className={`font-semibold cursor-pointer ${
-                        selectedDest?.slug === rameswaramDest.slug
+                        selectedDest?.slug === spotlightDest.slug
                           ? "text-[#E9B86A] underline underline-offset-4"
                           : "text-[#F5F3EC] hover:text-[#E9B86A]"
                       }`}
                     >
-                      Rameswaram
+                      {spotlightDest.name}
                     </button>
                   )}
                   <span aria-hidden="true" className="text-[#A8B8B0]/50">→</span>
                   <Link
-                    href={`/destinations/${selectedDest?.slug || "rameswaram-india"}`}
+                    href={`/destinations/${spotlightDest?.slug || ""}`}
                     className="font-medium text-[#E9B86A] hover:underline"
                   >
                     Explore Destination
@@ -411,16 +405,16 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* 2. RAMESWARAM EDITORIAL SPOTLIGHT */}
-      {rameswaramDest && (
+      {/* 2. FEATURED DESTINATION EDITORIAL SPOTLIGHT */}
+      {spotlightDest && (
         <section className="spotlight-section relative overflow-hidden border-t border-[#F5F3EC]/10 py-16 sm:py-24">
           <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
             <div className="relative overflow-hidden rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] min-h-[460px] flex items-end">
-              {rameswaramDest.hero_image_url && (
+              {spotlightDest.hero_image_url && (
                 <div className="spotlight-parallax absolute -top-10 inset-x-0 -bottom-10">
                   <Image
-                    src={rameswaramDest.hero_image_url}
-                    alt={`${rameswaramDest.name}, ${rameswaramDest.country_name}`}
+                    src={spotlightDest.hero_image_url}
+                    alt={`${spotlightDest.name}, ${spotlightDest.country_name}`}
                     fill
                     sizes="100vw"
                     className="object-cover"
@@ -435,49 +429,51 @@ export function HomeClient({
               <div className="relative z-10 w-full p-6 sm:p-10 lg:p-12 grid gap-8 lg:grid-cols-12 items-end">
                 <div className="lg:col-span-7 space-y-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E9B86A]">
-                    Reference Destination · {rameswaramDest.region_name}, {rameswaramDest.country_name}
+                    Featured Destination · {spotlightDest.region_name || spotlightDest.country_name}, {spotlightDest.country_name}
                   </p>
                   <h2 className="font-heading text-3xl sm:text-5xl font-bold text-[#F5F3EC] leading-tight">
-                    Rameswaram:{" "}
+                    {spotlightDest.name}:{" "}
                     <span className="font-editorial italic font-normal text-[#E9B86A]">
-                      where two oceans meet ancient stone.
+                      {spotlightDest.tagline || "curated places, routes & local insights."}
                     </span>
                   </h2>
                   <p className="max-w-2xl text-sm sm:text-base text-[#F5F3EC]/85 leading-relaxed">
-                    {rameswaramDest.summary}
+                    {spotlightDest.summary}
                   </p>
                   <div className="pt-2 flex flex-wrap gap-3">
                     <Link
-                      href={`/destinations/${rameswaramDest.slug}`}
+                      href={`/destinations/${spotlightDest.slug}`}
                       className="inline-flex items-center gap-2 rounded-lg bg-[#E9B86A] px-5 py-2.5 text-sm font-semibold text-[#071411] hover:bg-[#f0c67e]"
                     >
                       Explore Destination
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link
-                      href={`/plan-trip?destination=${rameswaramDest.slug}`}
+                      href={`/plan-trip?destination=${spotlightDest.slug}`}
                       className="inline-flex items-center gap-2 rounded-lg border border-[#F5F3EC]/25 bg-[#071411]/70 px-5 py-2.5 text-sm font-medium text-[#F5F3EC] backdrop-blur-md hover:border-[#E9B86A]"
                     >
-                      Plan 2-Day Route
+                      Plan {spotlightDest.recommended_days_min || 2}-Day Route
                     </Link>
                   </div>
                 </div>
 
                 <dl className="lg:col-span-5 grid grid-cols-3 border border-[#F5F3EC]/15 rounded-xl bg-[#071411]/80 backdrop-blur-md divide-x divide-[#F5F3EC]/12">
                   <div className="p-4">
-                    <dt className="text-[11px] text-[#A8B8B0]">Temple pillars</dt>
-                    <dd className="text-xl font-bold text-[#E9B86A] mt-1">1,212</dd>
+                    <dt className="text-[11px] text-[#A8B8B0]">Best season</dt>
+                    <dd className="text-sm sm:text-base font-bold text-[#E9B86A] mt-1 line-clamp-2">
+                      {spotlightDest.best_season || "Year-round"}
+                    </dd>
                   </div>
                   <div className="p-4">
                     <dt className="text-[11px] text-[#A8B8B0]">Ideal stay</dt>
                     <dd className="text-xl font-bold text-[#F5F3EC] mt-1">
-                      {rameswaramDest.recommended_days_min}–{rameswaramDest.recommended_days_max}d
+                      {spotlightDest.recommended_days_min}–{spotlightDest.recommended_days_max}d
                     </dd>
                   </div>
                   <div className="p-4">
                     <dt className="text-[11px] text-[#A8B8B0]">Est. daily</dt>
                     <dd className="text-xl font-bold text-[#F5F3EC] mt-1">
-                      {formatMoney(rameswaramDest.estimated_daily_budget_usd)}
+                      {formatMoney(spotlightDest.estimated_daily_budget_usd)}
                     </dd>
                   </div>
                 </dl>
@@ -650,7 +646,7 @@ export function HomeClient({
 
               <div className="pt-1 flex flex-wrap gap-3">
                 <Link
-                  href="/plan-trip?destination=rameswaram-india"
+                  href={spotlightDest ? `/plan-trip?destination=${spotlightDest.slug}` : "/plan-trip"}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#1D7162] px-5 py-2.5 text-sm font-semibold text-[#F5F3EC] hover:bg-[#238876]"
                 >
                   Customize in Trip Planner
