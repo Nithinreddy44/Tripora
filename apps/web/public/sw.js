@@ -1,4 +1,4 @@
-const CACHE_VERSION = "tripora-pwa-v1";
+const CACHE_VERSION = "tripora-pwa-v2";
 const PRECACHE_ROUTES = [
   "/",
   "/explore",
@@ -79,12 +79,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static images/icons: stale-while-revalidate
-  if (
-    url.pathname.startsWith("/images/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname.startsWith("/_next/static/")
-  ) {
+  // Static images/icons: stale-while-revalidate (skip /_next/static/ so rebuilds never mismatch chunks)
+  if (url.pathname.startsWith("/images/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)
