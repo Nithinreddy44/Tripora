@@ -42,6 +42,31 @@ const DEFAULT_STYLE_URL =
   process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL ||
   "https://tiles.openfreemap.org/styles/liberty";
 
+const OSM_RASTER_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: "raster",
+      tiles: [
+        "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      ],
+      tileSize: 256,
+      attribution: "&copy; OpenStreetMap contributors",
+    },
+  },
+  layers: [
+    {
+      id: "osm-tiles",
+      type: "raster",
+      source: "osm",
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+};
+
 export function DestinationMap({
   centerLat,
   centerLon,
@@ -71,6 +96,7 @@ export function DestinationMap({
 
   const [mapError, setMapError] = useState<string | null>(null);
   const [geoStatus, setGeoStatus] = useState<"idle" | "locating" | "denied" | "active">("idle");
+  const fallbackAppliedRef = useRef(false);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -84,6 +110,8 @@ export function DestinationMap({
         style: DEFAULT_STYLE_URL,
         center: [initLon, initLat],
         zoom: initZoom,
+        minZoom: 2,
+        renderWorldCopies: false,
         attributionControl: { compact: true },
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -92,6 +120,15 @@ export function DestinationMap({
       });
       requestAnimationFrame(() => map.resize());
       map.on("error", () => {
+        if (!fallbackAppliedRef.current) {
+          fallbackAppliedRef.current = true;
+          try {
+            map.setStyle(OSM_RASTER_STYLE);
+            return;
+          } catch {
+            // Fall through to error banner
+          }
+        }
         setMapError("Map tiles unavailable offline; interactive coordinate pins remain active.");
       });
       map.on("click", (e) => {

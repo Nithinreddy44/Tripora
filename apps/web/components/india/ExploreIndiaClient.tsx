@@ -190,6 +190,7 @@ export function ExploreIndiaClient() {
           centerLat={22.5937}
           zoom={4}
           markers={mapMarkers}
+          enableClustering={false}
           heightClass="h-[380px]"
           onSelectMarker={(m) => {
             if (m.slug) router.push(`/india/${m.slug}`);
