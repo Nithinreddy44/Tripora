@@ -10,18 +10,18 @@ import { useLocale } from "@/lib/locale-context";
 import { MobileBottomNav } from "./MobileBottomNav";
 
 const NAV_LINKS = [
-  { href: "/explore", label: "Explore" },
-  { href: "/india", label: "India" },
-  { href: "/travel", label: "Travel Hub" },
-  { href: "/plan-trip", label: "Plan a Trip" },
-  { href: "/assistant", label: "AI Assistant" },
-  { href: "/community", label: "Community" },
+  { href: "/explore", key: "explore" },
+  { href: "/india", key: "india" },
+  { href: "/travel", key: "travelHub" },
+  { href: "/plan-trip", key: "planTrip" },
+  { href: "/assistant", key: "assistant" },
+  { href: "/community", key: "community" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { currency, setCurrency, locale, setLocale } = useLocale();
+  const { currency, setCurrency, locale, setLocale, t } = useLocale();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -88,7 +88,7 @@ export function SiteHeader() {
                     }`}
                     data-base={baseHref}
                   >
-                    {item.label}
+                    {t(item.key)}
                   </Link>
                 </li>
               );
@@ -156,7 +156,7 @@ export function SiteHeader() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/15 bg-[#102B26] px-2.5 py-1.5 text-xs font-medium text-[#F5F3EC] hover:border-[#E9B86A]/50"
               >
                 <BookMarked className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
-                Bookings
+                {t("bookings")}
               </Link>
               <Link
                 href="/notifications"
@@ -177,7 +177,7 @@ export function SiteHeader() {
                 onClick={logout}
                 className="px-2 py-1.5 text-xs text-[#A8B8B0] hover:text-[#F5F3EC] cursor-pointer"
               >
-                Sign out
+                {t("signOut")}
               </button>
             </div>
           ) : (
@@ -186,13 +186,13 @@ export function SiteHeader() {
                 href="/login"
                 className="px-2 py-1.5 text-sm font-medium text-[#A8B8B0] hover:text-[#F5F3EC]"
               >
-                Login
+                {t("signIn")}
               </Link>
               <Link
                 href="/register"
                 className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411] hover:bg-[#f0c67e]"
               >
-                Get Started
+                {t("getStarted")}
               </Link>
             </div>
           )}
@@ -229,7 +229,7 @@ export function SiteHeader() {
                     onClick={() => setMobileOpen(false)}
                     className="block py-3 text-base font-medium text-[#F5F3EC] hover:text-[#E9B86A]"
                   >
-                    {item.label}
+                    {t(item.key)}
                   </Link>
                 </li>
               ))}
@@ -247,6 +247,20 @@ export function SiteHeader() {
               <option value="INR">INR</option>
               <option value="EUR">EUR</option>
               <option value="JPY">JPY</option>
+            </select>
+
+            <select
+              aria-label="Language"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as "en" | "hi" | "ta" | "te" | "ml" | "kn")}
+              className="rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-2 text-sm text-[#F5F3EC]"
+            >
+              <option value="en">EN</option>
+              <option value="hi">HI</option>
+              <option value="ta">TA</option>
+              <option value="te">TE</option>
+              <option value="ml">ML</option>
+              <option value="kn">KN</option>
             </select>
 
             {user ? (
@@ -275,7 +289,7 @@ export function SiteHeader() {
                   }}
                   className="px-3 py-2 text-sm text-[#A8B8B0]"
                 >
-                  Sign out
+                  {t("signOut")}
                 </button>
               </>
             ) : (
@@ -285,14 +299,14 @@ export function SiteHeader() {
                   onClick={() => setMobileOpen(false)}
                   className="rounded-lg border border-[#F5F3EC]/20 px-4 py-2 text-sm text-[#F5F3EC]"
                 >
-                  Login
+                  {t("signIn")}
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411]"
                 >
-                  Get Started
+                  {t("getStarted")}
                 </Link>
               </>
             )}

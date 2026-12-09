@@ -151,7 +151,7 @@ export function HomeClient({
   initialDestinations: DestinationSummary[];
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const { formatMoney } = useLocale();
+  const { formatMoney, t } = useLocale();
 
   const [selectedDest, setSelectedDest] = useState<DestinationSummary | null>(
     () =>
@@ -273,21 +273,18 @@ export function HomeClient({
             <div className="lg:col-span-6 space-y-6 z-10">
               <div className="space-y-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E9B86A]">
-                  Tripora Travel Atlas
+                  {t("heroEyebrow")}
                 </p>
 
                 <h1 className="font-heading text-4xl font-extrabold tracking-tight text-[#F5F3EC] sm:text-5xl lg:text-6xl leading-[1.06]">
-                  THE WORLD IS{" "}
-                  <br />
-                  YOURS TO{" "}
+                  {t("heroTitlePrefix")}{" "}
                   <span className="font-editorial italic font-semibold text-[#E9B86A]">
-                    EXPLORE.
+                    {t("heroTitleAccent")}
                   </span>
                 </h1>
 
                 <p className="max-w-lg text-base text-[#A8B8B0] leading-relaxed">
-                  Discover extraordinary destinations, explore hidden experiences, and create
-                  journeys that are uniquely yours.
+                  {t("heroSubtitle")}
                 </p>
               </div>
 
@@ -386,14 +383,14 @@ export function HomeClient({
                   href="/explore"
                   className="inline-flex items-center gap-2 rounded-lg bg-[#1D7162] px-5 py-2.5 text-sm font-semibold text-[#F5F3EC] hover:bg-[#238876]"
                 >
-                  Explore
+                  {t("explore")}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/plan-trip"
                   className="inline-flex items-center gap-2 rounded-lg border border-[#F5F3EC]/20 px-5 py-2.5 text-sm font-medium text-[#F5F3EC] hover:border-[#E9B86A]"
                 >
-                  Plan My Trip
+                  {t("planMyTrip")}
                 </Link>
               </div>
             </div>
@@ -499,7 +496,7 @@ export function HomeClient({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1D7162]">
-                Trending Destinations
+                {t("trendingDestinations")}
               </p>
               <h2 className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-[#071411]">
                 WHERE WILL YOUR NEXT STORY BEGIN?
@@ -529,7 +526,7 @@ export function HomeClient({
       <section className="story-reveal border-t border-[#F5F3EC]/10 bg-[#0b1c18] py-16 sm:py-24">
         <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 space-y-10">
           <SectionHeading
-            eyebrow="Explore By Travel Style"
+            eyebrow={t("exploreByStyle")}
             title="Choose how you want to travel"
             subtitle="Filter destinations across eight curated travel themes."
           />

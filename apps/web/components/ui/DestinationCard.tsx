@@ -13,7 +13,7 @@ interface DestinationCardProps {
 }
 
 export function DestinationCard({ destination, tone = "dark" }: DestinationCardProps) {
-  const { formatMoney } = useLocale();
+  const { formatMoney, t } = useLocale();
   const isIvory = tone === "ivory";
 
   return (
@@ -68,7 +68,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
         >
           <div>
             <dt className={`text-[11px] ${isIvory ? "text-[#475569]" : "text-[#A7B7B0]/85"}`}>
-              Recommended
+              {t("recommended")}
             </dt>
             <dd className={`font-medium mt-0.5 ${isIvory ? "text-[#071411]" : "text-[#F5F3EC]"}`}>
               {destination.recommended_days_min}–{destination.recommended_days_max} days
@@ -76,7 +76,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
           </div>
           <div>
             <dt className={`text-[11px] ${isIvory ? "text-[#475569]" : "text-[#A7B7B0]/85"}`}>
-              Best season
+              {t("bestSeason")}
             </dt>
             <dd className={`font-medium mt-0.5 truncate ${isIvory ? "text-[#071411]" : "text-[#F5F3EC]"}`}>
               {destination.best_season}
@@ -91,7 +91,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
         >
           <div>
             <span className={`text-[11px] block ${isIvory ? "text-[#475569]" : "text-[#A7B7B0]/85"}`}>
-              Est. daily budget
+              {t("estDailyBudget")}
             </span>
             <span className={`text-sm font-semibold ${isIvory ? "text-[#071411]" : "text-[#F5F3EC]"}`}>
               {formatMoney(destination.estimated_daily_budget_usd)}
@@ -105,7 +105,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
                 : "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e]"
             }`}
           >
-            Explore
+            {t("explore")}
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" aria-hidden="true" />
           </Link>
         </div>
