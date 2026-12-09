@@ -1,0 +1,408 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { Crosshair, Loader2 } from "lucide-react";
+
+export interface MapMarkerItem {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  category?: string;
+  subtitle?: string;
+  imageUrl?: string | null;
+  slug?: string;
+}
+
+export interface MapBounds {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}
+
+interface DestinationMapProps {
+  centerLat: number;
+  centerLon: number;
+  zoom?: number;
+  markers: MapMarkerItem[];
+  selectedMarkerId?: string | null;
+  onSelectMarker?: (marker: MapMarkerItem) => void;
+  routeCoordinates?: Array<[number, number]>;
+  heightClass?: string;
+  onMapClickCoordinates?: (lat: number, lon: number) => void;
+  enableClustering?: boolean;
+  showGeolocationControl?: boolean;
+  onUserLocation?: (lat: number, lon: number) => void;
+  onBoundsChange?: (bounds: MapBounds) => void;
+}
+
+const DEFAULT_STYLE_URL =
+  process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL ||
+  "https://tiles.openfreemap.org/styles/liberty";
+
+export function DestinationMap({
+  centerLat,
+  centerLon,
+  zoom = 11,
+  markers,
+  selectedMarkerId,
+  onSelectMarker,
+  routeCoordinates,
+  heightClass = "h-[420px]",
+  onMapClickCoordinates,
+  enableClustering = true,
+  showGeolocationControl = false,
+  onUserLocation,
+  onBoundsChange,
+}: DestinationMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerInstances = useRef<maplibregl.Marker[]>([]);
+  const userLocationMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const initialViewRef = useRef({ centerLon, centerLat, zoom });
+  const clickHandlerRef = useRef(onMapClickCoordinates);
+  clickHandlerRef.current = onMapClickCoordinates;
+  const selectHandlerRef = useRef(onSelectMarker);
+  selectHandlerRef.current = onSelectMarker;
+  const boundsHandlerRef = useRef(onBoundsChange);
+  boundsHandlerRef.current = onBoundsChange;
+
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [geoStatus, setGeoStatus] = useState<"idle" | "locating" | "denied" | "active">("idle");
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const { centerLon: initLon, centerLat: initLat, zoom: initZoom } = initialViewRef.current;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: el,
+        style: DEFAULT_STYLE_URL,
+        center: [initLon, initLat],
+        zoom: initZoom,
+        attributionControl: { compact: true },
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      map.on("error", () => {
+        setMapError("Map tiles unavailable offline; interactive coordinate pins remain active.");
+      });
+      map.on("click", (e) => {
+        clickHandlerRef.current?.(
+          Number(e.lngLat.lat.toFixed(6)),
+          Number(e.lngLat.lng.toFixed(6))
+        );
+      });
+      map.on("moveend", () => {
+        const b = map.getBounds();
+        boundsHandlerRef.current?.({
+          minLat: Number(b.getSouth().toFixed(5)),
+          maxLat: Number(b.getNorth().toFixed(5)),
+          minLon: Number(b.getWest().toFixed(5)),
+          maxLon: Number(b.getEast().toFixed(5)),
+        });
+      });
+      mapRef.current = map;
+    } catch {
+      setMapError("Interactive WebGL map could not initialize in this browser.");
+      return;
+    }
+
+    return () => {
+      markerInstances.current.forEach((m) => m.remove());
+      markerInstances.current = [];
+      userLocationMarkerRef.current?.remove();
+      userLocationMarkerRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.flyTo({ center: [centerLon, centerLat], zoom, duration: reduced ? 0 : 750 });
+  }, [centerLat, centerLon, zoom]);
+
+  // Synchronize GeoJSON clustered layer (for large sets) + accessible interactive DOM pins
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    markerInstances.current.forEach((m) => m.remove());
+    markerInstances.current = [];
+
+    const useClusterOverlay = enableClustering && markers.length > 8;
+
+    const syncClusterSource = () => {
+      const sourceId = "tripora-attractions-cluster";
+      const clusterLayerId = "tripora-clusters";
+      const clusterCountId = "tripora-cluster-count";
+      const unclusteredId = "tripora-unclustered-point";
+
+      if (!useClusterOverlay) {
+        if (map.getLayer(clusterCountId)) map.removeLayer(clusterCountId);
+        if (map.getLayer(clusterLayerId)) map.removeLayer(clusterLayerId);
+        if (map.getLayer(unclusteredId)) map.removeLayer(unclusteredId);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+        return;
+      }
+
+      const fc: GeoJSON.FeatureCollection<GeoJSON.Point> = {
+        type: "FeatureCollection",
+        features: markers.map((item) => ({
+          type: "Feature",
+          properties: {
+            id: item.id,
+            name: item.name,
+            category: item.category || "",
+            subtitle: item.subtitle || "",
+          },
+          geometry: {
+            type: "Point",
+            coordinates: [item.longitude, item.latitude],
+          },
+        })),
+      };
+
+      if (map.getSource(sourceId)) {
+        (map.getSource(sourceId) as maplibregl.GeoJSONSource).setData(fc);
+        return;
+      }
+
+      map.addSource(sourceId, {
+        type: "geojson",
+        data: fc,
+        cluster: true,
+        clusterMaxZoom: 13,
+        clusterRadius: 44,
+      });
+
+      map.addLayer({
+        id: clusterLayerId,
+        type: "circle",
+        source: sourceId,
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": "#102B26",
+          "circle-stroke-color": "#E9B86A",
+          "circle-stroke-width": 2,
+          "circle-radius": ["step", ["get", "point_count"], 18, 10, 22, 30, 26],
+        },
+      });
+
+      map.addLayer({
+        id: clusterCountId,
+        type: "symbol",
+        source: sourceId,
+        filter: ["has", "point_count"],
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-size": 12,
+        },
+        paint: {
+          "text-color": "#E9B86A",
+        },
+      });
+
+      map.addLayer({
+        id: unclusteredId,
+        type: "circle",
+        source: sourceId,
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": "#E9B86A",
+          "circle-radius": 6,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#071411",
+        },
+      });
+
+      map.on("click", clusterLayerId, async (e) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
+        const clusterId = features[0]?.properties?.cluster_id;
+        const src = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
+        if (!src || clusterId === undefined) return;
+        try {
+          const nextZoom = await src.getClusterExpansionZoom(Number(clusterId));
+          const coords = (features[0].geometry as GeoJSON.Point).coordinates as [number, number];
+          map.easeTo({ center: coords, zoom: nextZoom });
+        } catch {
+          // Ignore transient expansion errors
+        }
+      });
+
+      map.on("click", unclusteredId, (e) => {
+        const props = e.features?.[0]?.properties;
+        if (!props?.id) return;
+        const found = markers.find((m) => m.id === props.id);
+        if (found) selectHandlerRef.current?.(found);
+      });
+    };
+
+    if (map.isStyleLoaded()) syncClusterSource();
+    else map.once("load", syncClusterSource);
+
+    // Accessible DOM markers (always show for <= 8 items or for the active selected item)
+    const domMarkers = useClusterOverlay
+      ? markers.filter((m) => m.id === selectedMarkerId)
+      : markers;
+
+    domMarkers.forEach((item) => {
+      const isSelected = selectedMarkerId === item.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = isSelected
+        ? "h-6 w-6 rounded-full border-2 border-[#F5F3EC] bg-[#E9B86A] ring-4 ring-[#E9B86A]/45 shadow-lg transition-transform scale-110"
+        : "h-4 w-4 rounded-full border-2 border-[#071411] bg-[#E9B86A] shadow-md transition-transform hover:scale-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5F3EC]";
+      btn.setAttribute("aria-label", `${item.name}${item.category ? ` (${item.category})` : ""}`);
+
+      const popupNode = document.createElement("div");
+      popupNode.style.cssText = "color:#071411;font-family:Inter,sans-serif;padding:2px 4px;";
+      const strong = document.createElement("strong");
+      strong.style.fontSize = "13px";
+      strong.textContent = item.name;
+      popupNode.appendChild(strong);
+      if (item.subtitle) {
+        const p = document.createElement("p");
+        p.style.cssText = "font-size:11px;margin:2px 0 0;";
+        p.textContent = item.subtitle;
+        popupNode.appendChild(p);
+      }
+
+      const popup = new maplibregl.Popup({ offset: 14 }).setDOMContent(popupNode);
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        selectHandlerRef.current?.(item);
+      });
+
+      const marker = new maplibregl.Marker({ element: btn })
+        .setLngLat([item.longitude, item.latitude])
+        .setPopup(popup)
+        .addTo(map);
+      if (isSelected) {
+        marker.togglePopup();
+      }
+      markerInstances.current.push(marker);
+    });
+  }, [markers, selectedMarkerId, enableClustering]);
+
+  // Route polyline layer
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const syncRoute = () => {
+      const sourceId = "tripora-route-line";
+      const layerId = "tripora-route-layer";
+      if (!routeCoordinates || routeCoordinates.length < 2) {
+        if (map.getLayer(layerId)) map.removeLayer(layerId);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+        return;
+      }
+
+      const data: GeoJSON.Feature<GeoJSON.LineString> = {
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "LineString",
+          coordinates: routeCoordinates,
+        },
+      };
+      if (map.getSource(sourceId)) {
+        (map.getSource(sourceId) as maplibregl.GeoJSONSource).setData(data);
+      } else {
+        map.addSource(sourceId, { type: "geojson", data });
+        map.addLayer({
+          id: layerId,
+          type: "line",
+          source: sourceId,
+          paint: {
+            "line-color": "#E9B86A",
+            "line-width": 4,
+            "line-opacity": 0.9,
+          },
+        });
+      }
+    };
+
+    if (map.isStyleLoaded()) syncRoute();
+    else map.once("load", syncRoute);
+  }, [routeCoordinates]);
+
+  const handleLocateMe = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoStatus("denied");
+      return;
+    }
+    setGeoStatus("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        setGeoStatus("active");
+        const map = mapRef.current;
+        if (map) {
+          userLocationMarkerRef.current?.remove();
+          const pin = document.createElement("div");
+          pin.className = "h-4 w-4 rounded-full border-2 border-white bg-sky-500 shadow-lg";
+          pin.setAttribute("aria-label", "Your selected current location");
+          userLocationMarkerRef.current = new maplibregl.Marker({ element: pin })
+            .setLngLat([lon, lat])
+            .addTo(map);
+          map.flyTo({ center: [lon, lat], zoom: 11, duration: 750 });
+        }
+        onUserLocation?.(lat, lon);
+      },
+      () => {
+        setGeoStatus("denied");
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  };
+
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl border border-[#F5F3EC]/15 bg-[#0b1f1a]">
+      <div
+        ref={containerRef}
+        className={`w-full ${heightClass}`}
+        role="region"
+        aria-label="Interactive travel map"
+      />
+      {showGeolocationControl && (
+        <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={handleLocateMe}
+            title="Optionally center map on your device location to calculate distances"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 bg-[#071411]/90 px-3 py-1.5 text-xs font-medium text-[#F5F3EC] shadow-md backdrop-blur hover:border-[#E9B86A]"
+          >
+            {geoStatus === "locating" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E9B86A]" aria-hidden="true" />
+            ) : (
+              <Crosshair className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+            )}
+            {geoStatus === "locating" ? "Locating..." : "Near Me"}
+          </button>
+          {geoStatus === "denied" && (
+            <span className="max-w-[200px] rounded-md bg-[#071411]/95 px-2.5 py-1 text-[10px] text-[#A8B8B0] border border-[#F5F3EC]/15">
+              Location permission declined — select any destination manually.
+            </span>
+          )}
+        </div>
+      )}
+      {mapError && (
+        <div className="absolute bottom-3 left-3 right-3 rounded-lg border border-[#F5F3EC]/15 bg-[#071411]/90 px-3 py-2 text-[11px] text-[#A8B8B0]">
+          {mapError}
+        </div>
+      )}
+    </div>
+  );
+}

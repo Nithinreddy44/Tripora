@@ -1,0 +1,36 @@
+# Dependencies & virtualenvs
+node_modules/
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Next.js & build outputs
+apps/web/.next/
+apps/web/out/
+dist/
+build/
+*.tsbuildinfo
+
+# Local databases & runtime files
+*.db
+*.sqlite
+*.sqlite3
+backend/tripora_dev.db*
+
+# Environment files
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Testing & coverage
+coverage/
+.pytest_cache/
+playwright-report/
+test-results/
+
+# OS & Editor
+.DS_Store
+*.log

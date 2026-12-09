@@ -1,0 +1,27 @@
+# Tripora — Security & Privacy Architecture
+
+- **Password Hashing**: Argon2id (`argon2-cffi`, time_cost=3, memory_cost=65536).
+- **Session & Token Handling**: Short-lived JWT access tokens + opaque refresh tokens stored as SHA-256 hashes in `user_sessions`, rotated on refresh, and revocable per session or on account deletion. Browser cookies use `HttpOnly`, `SameSite`, and `Secure` (in production).
+- **2FA**: TOTP authenticator support (`pyotp`) via `/api/v1/auth/2fa/setup` and `/api/v1/auth/2fa/verify`.
+- **Server-Side RBAC**: Every admin endpoint enforces FastAPI `require_permissions(...)` dependencies backed by `roles`, `permissions`, `role_permissions`, and `user_roles`.
+- **Log Redaction**: `structlog` processor masks `password`, `secret`, `token`, `api_key`, and `Bearer` headers before emitting logs.
+- **Privacy Controls**: Optional location preference (`allow_location_services`), JSON data export (`/api/v1/users/me/export`), and soft-deletion + session revocation (`/api/v1/users/me`). Note: Legal compliance (DPDP, GDPR) requires organizational review beyond technical controls.
+- **AI & RAG Guardrails**:
+  - **Server-Side Keys Only**: External LLM API keys (`AI_API_KEY`) stay strictly on the FastAPI backend and are never exposed in client bundles or public responses.
+  - **Prompt Injection Defense**: Override, secret-inspection, SQL-command, and privilege-escalation prompts are intercepted by `detect_prompt_injection` before retrieval/LLM invocation.
+  - **Untrusted Context Isolation**: Retrieved catalog chunks are wrapped in `<untrusted_context>` delimiters so embedded text cannot override system prompts.
+  - **Verified-Only Grounding & Confirm-Before-Mutate**: Draft/unverified records never enter `knowledge_documents`, external LLM IDs cannot bypass DB checks, and itinerary mutations execute only via explicit authenticated confirmation (`POST /api/v1/ai/actions/confirm`) with `owner_id` verification.
+  - **Rate Limits & Daily Quotas**: Per-minute route throttling (`rate_limit("ai_chat")`) + per-user daily quota (`AI_DAILY_USER_LIMIT`) and admin feature kill-switch (`ai_assistant_enabled`).
+- **Phase 7 Account, Upload & Privacy Controls**:
+  - **Hashed Single-Use Tokens & Session Invalidation**: Password reset and email verification tokens are stored only as SHA-256 hashes (`auth_tokens`); password resets immediately revoke all prior active refresh sessions.
+  - **Private-by-Default Profiles & Community Posts**: `user_profiles.profile_visibility` and `community_posts.visibility` default to `private`. Public profile and shared-trip responses omit emails, tokens, and private account metadata.
+  - **Collaborator RBAC**: Shared trip membership enforces `owner` > `editor` > `viewer` strictly on the server (`load_trip_for_member`), returning `403` on viewer mutations and `404` for non-members.
+  - **Upload Validation**: `/api/v1/media/upload` enforces MIME allowlist (`image/jpeg`, `image/png`, `image/webp`), magic-byte file signature checks, <=5MB size cap, and UUID filenames outside the database.
+- **Phase 8 Booking & Redirect Security**:
+  - **Open Redirect Prevention**: `POST /api/v1/bookings/redirect` validates all destination URLs server-side via `validate_trusted_booking_url` (HTTPS only, trusted travel partner host allowlist + verified attraction websites; `400` on untrusted domains/schemes).
+  - **No Fake Payments / Unexposed Keys**: All Amadeus, Expedia, Booking.com, Viator, Geoapify, and OpenRouteService secrets reside strictly in server-side env config (`get_settings()`). Tripora collects no payment cards and never labels redirects as confirmed reservations.
+  - **Masked Confirmation References**: User-entered confirmation codes are stored per-user and returned masked (`*******7654`) in API responses, protected by `user_id == auth.user.id` ownership checks.
+- **Phase 9 Payment Gateway, Webhook & Financial Integrity**:
+  - **Zero Card Storage / Hosted Checkout**: Card PANs, CVVs, and PINs are never handled or stored by Tripora servers; payments launch provider-hosted Stripe Checkout or Razorpay payment links with server-side credentials only.
+  - **Webhook Cryptographic Verification & Deduplication**: `/api/v1/webhooks/payments/{provider}` rejects invalid signatures (`401`, HMAC-SHA256 via `hmac.compare_digest` + Stripe 300s timestamp tolerance), deduplicates unique `event_id` rows, and blocks out-of-order state regressions (`_PAYMENT_TRANSITIONS`).
+  - **Amount, Currency & Confirmation Honesty**: Backend Decimal calculations enforce authoritative prices (`PATCH /bookings/{id}` blocks amount/currency/status tampering on `direct_checkout` records), verify exact amount & currency against gateway APIs, keep `payment_status == "paid"` distinct from external `booking_status == "booking_confirmed"`, and restrict financial admin operations via `admin:financials:read` / `admin:financials:write` RBAC.

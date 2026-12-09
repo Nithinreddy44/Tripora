@@ -1,0 +1,15 @@
+# Tripora — Phase 3 Implementation Checklist
+
+## 1. Existing Foundation (Observed in Workspace Audit)
+- [x] Normalized SQLAlchemy 2.0 models (`Country`, `Region`, `Destination`, `DestinationImage`, `AttractionCategory`, `Attraction`, `DataSource`, `MediaAsset`, `MediaLicence`) in `backend/app/models/geography.py`.
+- [x] Alembic migrations (`04441aaa1786_initial_schema.py`, `6172e1485cd4_add_transit_modes_json.py`).
+- [x] Base `GET /api/v1/destinations`, `GET /api/v1/destinations/{slug}`, `GET /api/v1/attractions`, `GET /api/v1/search`, `GET /api/v1/search/suggestions`.
+- [x] Open-Meteo weather adapter, OpenRouteService routing adapter, Geoapify geocoding adapter, MapLibre interactive map component, and 17 seeded global reference destinations led by Rameswaram.
+
+## 2. Phase 3 Additions & Enhancements
+- [x] Extended `Country` (`iso2`, `official_name`, `capital`), `Region` (`region_type`), `Destination` (`destination_type`, `timezone`, `estimated_daily_budget_min`, `estimated_daily_budget_max`, `default_currency`), `AttractionCategory` (`description` + all 12 standard categories), `Attraction` (`estimated_entry_fee`, `currency_code`, `website_url`), and `DataSource` (`content_type`, `retrieved_at`, `last_verified_at`), plus new `SearchHistory` model (`search_history` table) in Alembic revision `c9d8cdcee278`.
+- [x] Added provider interface protocols (`GeocodingProvider`, `PlacesProvider`, `DestinationKnowledgeProvider`, `ImageProvider`, `WeatherProvider`, `RoutingProvider`) in `backend/app/integrations/protocols.py` and real adapters for Wikipedia/Wikidata (`backend/app/integrations/knowledge.py`), Wikimedia Commons (`backend/app/integrations/media.py`), and Geoapify Places (`backend/app/integrations/geocoding.py`).
+- [x] Upgraded search engine (`backend/app/api/v1/search.py`) with relevance scoring, typo tolerance (`difflib.SequenceMatcher`), image thumbnails, `destination_type`, `GET /search/popular`, authenticated `GET/DELETE /search/recent`, plus `GET /destinations/featured`, `GET /destinations/trending`, `GET /destinations/{slug}/attractions`, `GET /countries`, `GET /countries/{code}`, `GET /attractions/categories`, and UUID-or-slug lookup on `GET /attractions/{id_or_slug}`.
+- [x] Implemented normalization, WGS84 coordinate validation, spatial & name duplicate detection, provenance attribution, and admin-only controlled import pipeline (`backend/app/services/import_pipeline.py`, `POST /api/v1/admin/import/preview`, `POST /api/v1/admin/import/commit`) strictly saving external imports as `verification_status="pending_review"` & `is_published=False`, wired to a modal in `apps/web/app/admin/destinations/page.tsx`.
+- [x] Enhanced `DestinationSearchBar.tsx` (thumbnails, `destination_type`, loading spinner, empty state, error+retry, recent & popular chips), `/explore` (`region`, `budget`, `sort`, pagination), `DestinationDetailClient.tsx` (category filters, `?attraction=` map focus, data source badge), and `AttractionCard.tsx` (explicit unverified timings/hours honesty note).
+- [x] Added `backend/tests/test_phase3_discovery.py` and updated `e2e/tripora.spec.ts` + Phase 3 docs.

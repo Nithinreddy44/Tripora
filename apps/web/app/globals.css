@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #102B26;
+  --color-midnight: #071411;
+  --color-emerald: #1D7162;
+  --color-ocean: #173B55;
+  --color-sand: #E9B86A;
+  --color-ivory: #F5F3EC;
+  --color-muted: #A7B7B0;
+
+  --font-heading: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-editorial: var(--font-cormorant), Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-deep: #071411;
+  --bg-forest: #102B26;
+  --accent-emerald: #1D7162;
+  --accent-ocean: #173B55;
+  --accent-sand: #E9B86A;
+  --text-ivory: #F5F3EC;
+  --text-muted: #A7B7B0;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #071411;
+  color: #F5F3EC;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  font-family: var(--font-body);
+  line-height: 1.6;
+  background-color: #071411;
+  color: #F5F3EC;
+  text-align: start;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Focus visibility per WCAG 2.4.7 & Modern Web Guidance */
+:where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #E9B86A;
+  outline-offset: 3px;
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background-color: #E9B86A;
+  color: #071411;
+  font-weight: 600;
+  transition: inset-block-start 0.15s ease;
+}
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native <dialog> top-layer scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgba(7, 20, 17, 0.78);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Popover polyfill / native safety */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Subtle glass surface */
+.tripora-glass {
+  background: rgba(16, 43, 38, 0.72);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(245, 243, 236, 0.12);
+}
+
+.tripora-glass-light {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(16, 43, 38, 0.1);
+}
+
+.tripora-ivory-surface {
+  color-scheme: light;
+  background-color: #F5F3EC;
+  color: #071411;
+}
+
+.tripora-ivory-card {
+  background-color: #FFFFFF;
+  color: #071411;
+  border: 1px solid rgba(16, 43, 38, 0.12);
+  box-shadow: 0 12px 32px -18px rgba(16, 43, 38, 0.16);
+}
+
+.tripora-skeleton {
+  background: rgba(245, 243, 236, 0.07);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tripora-skeleton {
+    animation: tripora-pulse 1.8s ease-in-out infinite;
+  }
+}
+@keyframes tripora-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Touch target sizing on coarse pointers */
+@media (pointer: coarse) {
+  button,
+  a[href],
+  select {
+    min-block-size: 44px;
+  }
+}
+
+/* Admin light-mode surface override */
+.admin-shell {
+  color-scheme: light;
+  background-color: #F8FAFC;
+  color: #0F172A;
+}
+
+/* Print optimization for itineraries */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
