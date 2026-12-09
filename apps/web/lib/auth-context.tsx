@@ -14,7 +14,7 @@ interface AuthUser extends UserSummary {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  refreshUser: () => Promise<void>;
+  refreshUser: (force?: boolean) => Promise<void>;
   login: (email: string, password: string, totp_code?: string) => Promise<AuthUser>;
   register: (full_name: string, email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
@@ -22,11 +22,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function hasSessionCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return /(^|;\s*)tripora_csrf=/.test(document.cookie);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async (force = false) => {
+    if (!force && !hasSessionCookie()) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     try {
       const me = await api.get<AuthUser>("/users/me");
       setUser(me);
