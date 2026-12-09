@@ -543,12 +543,21 @@ async def ensure_seed_data(db: AsyncSession) -> None:
     japan = country_map["JPN"]
     italy = country_map["ITA"]
 
-    tamil_nadu = Region(country_id=india.id, name="Tamil Nadu", slug="tamil-nadu")
-    rajasthan = Region(country_id=india.id, name="Rajasthan", slug="rajasthan")
-    kansai = Region(country_id=japan.id, name="Kansai", slug="kansai")
-    campania = Region(country_id=italy.id, name="Campania", slug="campania")
-    db.add_all([tamil_nadu, rajasthan, kansai, campania])
-    await db.flush()
+    async def get_or_create_region(c_obj: Country, name: str, slug: str) -> Region:
+        existing = (
+            await db.execute(select(Region).where(Region.country_id == c_obj.id, Region.slug == slug))
+        ).scalar_one_or_none()
+        if existing:
+            return existing
+        reg = Region(country_id=c_obj.id, name=name, slug=slug)
+        db.add(reg)
+        await db.flush()
+        return reg
+
+    tamil_nadu = await get_or_create_region(india, "Tamil Nadu", "tamil-nadu")
+    rajasthan = await get_or_create_region(india, "Rajasthan", "rajasthan")
+    kansai = await get_or_create_region(japan, "Kansai", "kansai")
+    campania = await get_or_create_region(italy, "Campania", "campania")
 
     ram_img = get_or_create_asset(
         "/images/destinations/rameswaram.png",
