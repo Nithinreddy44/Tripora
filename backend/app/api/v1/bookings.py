@@ -65,8 +65,8 @@ async def search_stays_endpoint(
 @router.get("/stays/{listing_id}")
 async def get_stay_listing(
     listing_id: str,
-    destination_slug: str = Query(default="rameswaram-india"),
-    currency: str = Query(default="USD"),
+    destination_slug: str = Query(default="rameswaram-india", min_length=1, max_length=120),
+    currency: str = Query(default="USD", min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
     db: AsyncSession = Depends(get_db),
 ):
     res = await search_stays(
@@ -124,7 +124,7 @@ async def search_activities_endpoint(
 @router.get("/activities/{activity_id}")
 async def get_activity_detail_service(
     activity_id: str,
-    currency: str = Query(default="USD"),
+    currency: str = Query(default="USD", min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
     db: AsyncSession = Depends(get_db),
 ):
     res = await search_activities(db, ActivitiesSearchIn(currency=currency, limit=60))
@@ -159,8 +159,8 @@ async def record_booking_redirect(
 
 @router.get("/bookings")
 async def list_my_bookings(
-    status_filter: str | None = Query(default=None, alias="status"),
-    service_category: str | None = None,
+    status_filter: str | None = Query(default=None, alias="status", max_length=40),
+    service_category: str | None = Query(default=None, max_length=40),
     auth: AuthContext = Depends(get_current_auth),
     db: AsyncSession = Depends(get_db),
 ):

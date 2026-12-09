@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { api } from "./api";
 import { formatCurrency } from "@tripora/shared-utils";
 
-type LocaleCode = "en" | "hi" | "ta";
+export type LocaleCode = "en" | "hi" | "ta" | "te" | "ml" | "kn";
 
 const DICTIONARIES: Record<LocaleCode, Record<string, string>> = {
   en: {
@@ -31,6 +31,30 @@ const DICTIONARIES: Record<LocaleCode, Record<string, string>> = {
     signIn: "உள்நுழைக",
     heroTitle: "உலகம் உங்கள் பயணத்திற்கானது.",
   },
+  te: {
+    explore: "అన్వేషించండి",
+    planTrip: "ట్రిప్ ప్లాన్",
+    assistant: "AI సహాయకుడు",
+    dashboard: "డాష్‌బోర్డ్",
+    signIn: "సైన్ ఇన్",
+    heroTitle: "ప్రపంచం మీ అన్వేషణ కోసం ఉంది.",
+  },
+  ml: {
+    explore: "പര്യവേക്ഷണം",
+    planTrip: "യാത്രാ പദ്ധതി",
+    assistant: "AI സഹായി",
+    dashboard: "ഡാഷ്‌ബോർഡ്",
+    signIn: "സൈൻ ഇൻ",
+    heroTitle: "ലോകം നിങ്ങളുടെ യാത്രയ്ക്കുള്ളതാണ്.",
+  },
+  kn: {
+    explore: "ಅನ್ವೇಷಿಸಿ",
+    planTrip: "ಪ್ರವಾಸ ಯೋಜನೆ",
+    assistant: "AI ಸಹಾಯಕ",
+    dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    signIn: "ಸೈನ್ ಇನ್",
+    heroTitle: "ಜಗತ್ತು ನಿಮ್ಮ ಅನ್ವೇಷಣೆಗಾಗಿ ಇದೆ.",
+  },
 };
 
 interface LocaleContextValue {
@@ -48,7 +72,27 @@ interface LocaleContextValue {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<LocaleCode>("en");
+  const [locale, setLocaleState] = useState<LocaleCode>("en");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tripora_locale") as LocaleCode | null;
+      if (saved && saved in DICTIONARIES) {
+        setLocaleState(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const setLocale = (loc: LocaleCode) => {
+    setLocaleState(loc);
+    try {
+      localStorage.setItem("tripora_locale", loc);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [currency, setCurrency] = useState("USD");
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
   const [rates, setRates] = useState<Record<string, number>>({ USD: 1 });

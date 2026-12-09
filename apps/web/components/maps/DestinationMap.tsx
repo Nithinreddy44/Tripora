@@ -87,6 +87,10 @@ export function DestinationMap({
         attributionControl: { compact: true },
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      map.on("load", () => {
+        map.resize();
+      });
+      requestAnimationFrame(() => map.resize());
       map.on("error", () => {
         setMapError("Map tiles unavailable offline; interactive coordinate pins remain active.");
       });
@@ -111,7 +115,16 @@ export function DestinationMap({
       return;
     }
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            map.resize();
+          })
+        : null;
+    ro?.observe(el);
+
     return () => {
+      ro?.disconnect();
       markerInstances.current.forEach((m) => m.remove());
       markerInstances.current = [];
       userLocationMarkerRef.current?.remove();

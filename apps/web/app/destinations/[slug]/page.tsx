@@ -56,8 +56,30 @@ export default async function DestinationPage({
     notFound();
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TouristDestination",
+    name: destination.name,
+    description: destination.summary,
+    url: `https://tripora-snowy-nu.vercel.app/destinations/${destination.slug}`,
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: destination.latitude,
+      longitude: destination.longitude,
+    },
+    containedInPlace: {
+      "@type": "Country",
+      name: destination.country_name,
+    },
+    touristType: destination.travel_styles,
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="flex-1">
         <DestinationDetailClient

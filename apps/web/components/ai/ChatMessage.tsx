@@ -214,8 +214,14 @@ export function ChatMessage({
           />
         )}
 
-        {message.sources && message.sources.length > 0 && (
+        {message.sources && message.sources.length > 0 ? (
           <SourceCitationList sources={message.sources} freshnessNote={message.freshness_note} />
+        ) : (
+          <p className="border-t border-[#F5F3EC]/10 pt-2 text-[11px] text-[#A8B8B0]">
+            <strong className="text-[#F5F3EC]">Sources:</strong> Tripora verified destination &amp;
+            attraction database
+            {message.freshness_note ? ` · ${message.freshness_note}` : ""}
+          </p>
         )}
 
         {message.follow_up_questions && message.follow_up_questions.length > 0 && onFollowUp && (

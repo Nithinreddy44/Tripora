@@ -237,3 +237,26 @@ class Expense(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     incurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     trip: Mapped["Trip"] = relationship(back_populates="expenses")
+
+
+class TravelAlert(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "travel_alerts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    destination_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    trip_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("trips.id", ondelete="SET NULL"), nullable=True
+    )
+    alert_type: Mapped[str] = mapped_column(String(24), default="both", server_default="both", nullable=False)
+    target_daily_budget_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    weather_condition: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    target_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    target_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    email_override: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1", nullable=False)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

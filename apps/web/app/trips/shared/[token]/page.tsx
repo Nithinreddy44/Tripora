@@ -1,6 +1,7 @@
 import type { TripDetail } from "@tripora/shared-types";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SharedTripActionsBar } from "@/components/trips/TripShareActions";
 import { notFound } from "next/navigation";
 
 const SERVER_API =
@@ -31,6 +32,13 @@ export default async function SharedTripPage({
           {trip.country_name ? `, ${trip.country_name}` : ""} · {trip.duration_days} days ·{" "}
           {trip.travelers_count} travelers · {trip.pace} pace
         </p>
+
+        <SharedTripActionsBar
+          token={token}
+          tripTitle={trip.title}
+          destinationName={trip.destination_name}
+          durationDays={trip.duration_days}
+        />
 
         <div className="mt-8 space-y-6">
           {trip.days.map((day) => (

@@ -3,14 +3,16 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookMarked, Compass, Menu, Search, ShieldCheck, User, X } from "lucide-react";
+import { Bell, BookMarked, Menu, Search, ShieldCheck, User, X } from "lucide-react";
+import { TriporaLogo } from "@/components/brand/TriporaLogo";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { MobileBottomNav } from "./MobileBottomNav";
 
 const NAV_LINKS = [
   { href: "/explore", label: "Explore" },
-  { href: "/stays", label: "Stays & Travel" },
+  { href: "/india", label: "India" },
+  { href: "/travel", label: "Travel Hub" },
   { href: "/plan-trip", label: "Plan a Trip" },
   { href: "/assistant", label: "AI Assistant" },
   { href: "/community", label: "Community" },
@@ -50,12 +52,10 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-[#F5F3EC] hover:text-[#E9B86A] transition-colors"
+          aria-label="Tripora Home"
+          className="inline-flex items-center text-[#F5F3EC] hover:text-[#E9B86A] transition-colors"
         >
-          <Compass className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-          <span className="font-heading text-base font-bold tracking-[0.2em]">
-            TRIPORA
-          </span>
+          <TriporaLogo variant="full" size={34} />
         </Link>
 
         <nav aria-label="Primary" className="hidden lg:flex items-center">
@@ -65,8 +65,16 @@ export function SiteHeader() {
               const active =
                 item.href === "/explore"
                   ? pathname === "/explore"
+                  : item.href === "/india"
+                  ? pathname.startsWith("/india")
+                  : item.href === "/travel"
+                  ? pathname.startsWith("/travel")
                   : item.href === "/plan-trip"
                   ? pathname.startsWith("/plan-trip")
+                  : item.href === "/assistant"
+                  ? pathname.startsWith("/assistant")
+                  : item.href === "/community"
+                  ? pathname.startsWith("/community")
                   : false;
               return (
                 <li key={item.href}>
@@ -119,12 +127,15 @@ export function SiteHeader() {
             <select
               id="header-language"
               value={locale}
-              onChange={(e) => setLocale(e.target.value as "en" | "hi" | "ta")}
+              onChange={(e) => setLocale(e.target.value as "en" | "hi" | "ta" | "te" | "ml" | "kn")}
               className="rounded-md bg-transparent px-1.5 py-1 text-xs font-medium text-[#A8B8B0] hover:text-[#F5F3EC] cursor-pointer"
             >
               <option value="en" className="bg-[#0b1c18]">EN</option>
               <option value="hi" className="bg-[#0b1c18]">HI</option>
               <option value="ta" className="bg-[#0b1c18]">TA</option>
+              <option value="te" className="bg-[#0b1c18]">TE</option>
+              <option value="ml" className="bg-[#0b1c18]">ML</option>
+              <option value="kn" className="bg-[#0b1c18]">KN</option>
             </select>
           </div>
 

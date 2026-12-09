@@ -28,6 +28,7 @@ from app.models.geography import (
 )
 from app.models.operations import APIProviderConfig, FeatureFlag
 from app.models.payments import PaymentProviderMetadata
+from app.services.india_states import ensure_india_hierarchy_seeded
 from app.services.seed_catalog import (
     GLOBAL_COUNTRIES,
     IMAGE_BY_SLUG,
@@ -527,6 +528,8 @@ async def ensure_seed_data(db: AsyncSession) -> None:
                     is_seed_data=True,
                 )
             )
+
+    await ensure_india_hierarchy_seeded(db)
 
     existing_dest = (
         await db.execute(select(Destination).where(Destination.slug == "rameswaram-india"))

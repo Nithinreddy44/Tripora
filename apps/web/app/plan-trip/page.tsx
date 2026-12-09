@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { DestinationSummary, TripDetail } from "@tripora/shared-types";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -76,6 +77,10 @@ function PlanTripContent() {
       router.replace(`/trips/${editTripId}`);
     }
   }, [editTripId, router]);
+
+  useEffect(() => {
+    trackEvent("plan_trip_start", { source: "wizard" });
+  }, []);
 
   const { data: destinations = [] } = useQuery({
     queryKey: ["destinations-all-planner"],

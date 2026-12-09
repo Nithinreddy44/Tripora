@@ -18,10 +18,10 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
 
   return (
     <article
-      className={`group flex flex-col overflow-hidden rounded-2xl transition-all duration-300 ${
+      className={`group tripora-card flex flex-col overflow-hidden rounded-2xl ${
         isIvory
           ? "bg-white border border-[#102B26]/12 shadow-sm hover:border-[#1D7162]/45 hover:shadow-md"
-          : "border border-[#F5F3EC]/12 bg-[#0c1e1a] hover:border-[#E9B86A]/45"
+          : "border border-[#F5F3EC]/12 bg-[#0c1e1a] hover:border-[#E9B86A]/50"
       }`}
     >
       <Link
@@ -34,7 +34,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
             alt={`${destination.name}, ${destination.country_name}`}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         ) : (
           <div className="h-full w-full bg-gradient-to-br from-[#173B55] to-[#102B26]" />
@@ -99,14 +99,14 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
           </div>
           <Link
             href={`/destinations/${destination.slug}`}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`group/btn inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-150 ${
               isIvory
                 ? "bg-[#102B26] text-[#F5F3EC] hover:bg-[#1D7162]"
                 : "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e]"
             }`}
           >
             Explore
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" aria-hidden="true" />
           </Link>
         </div>
       </div>

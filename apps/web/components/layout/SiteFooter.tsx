@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Compass, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { TriporaLogo } from "@/components/brand/TriporaLogo";
 
 export function SiteFooter() {
   const [email, setEmail] = useState("");
@@ -23,11 +24,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5 text-[#F5F3EC]">
-              <Compass className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-              <span className="font-heading text-base font-bold tracking-[0.2em]">
-                TRIPORA
-              </span>
+            <Link href="/" aria-label="Tripora Home" className="inline-flex items-center text-[#F5F3EC]">
+              <TriporaLogo variant="full" size={36} />
             </Link>
             <p className="text-sm leading-relaxed max-w-xs">
               Discover the world. Plan your journey. Experience more. Verified geographic guides,
@@ -62,7 +60,12 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/explore" className="hover:text-[#E9B86A]">
-                  All 17 Global Destinations
+                  All Global Destinations
+                </Link>
+              </li>
+              <li>
+                <Link href="/india" className="hover:text-[#E9B86A]">
+                  Explore India (28 States &amp; 8 UTs)
                 </Link>
               </li>
             </ul>
@@ -109,8 +112,8 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/bookings" className="hover:text-[#E9B86A]">
-                  External Booking Ledger
+                <Link href="/pricing" className="hover:text-[#E9B86A]">
+                  Tripora Premium
                 </Link>
               </li>
               <li>
@@ -121,11 +124,6 @@ export function SiteFooter() {
               <li>
                 <Link href="/help" className="hover:text-[#E9B86A]">
                   Help &amp; Support
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-[#E9B86A]">
-                  Operations Control Center
                 </Link>
               </li>
             </ul>

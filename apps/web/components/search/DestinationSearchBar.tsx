@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Clock, Compass, Loader2, MapPin, Search, Trash2, X } from "lucide-react";
 import type { RecentSearchItem, SearchSuggestionItem } from "@tripora/shared-types";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 
 interface PopularItem {
   slug: string;
@@ -149,6 +150,7 @@ export function DestinationSearchBar({
 
     const q = query.trim();
     setOpen(false);
+    trackEvent("search", { query: q || "all", days });
     if (onSearchSubmit) {
       onSearchSubmit(q, days);
       return;

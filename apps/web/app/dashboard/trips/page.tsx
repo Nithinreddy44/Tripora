@@ -9,6 +9,7 @@ import {
   Copy,
   Edit2,
   ExternalLink,
+  MessageCircle,
   Plus,
   Printer,
   Share2,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import type { TripDetail } from "@tripora/shared-types";
 import { api } from "@/lib/api";
+import { buildWhatsAppShareUrl, openPrintableTripHtml } from "@/components/trips/TripShareActions";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -89,13 +91,32 @@ export default function DashboardTripsPage() {
   };
 
   const handleExportPrint = async (id: string) => {
-    const res = await api.post<{ html: string }>(`/trips/${id}/export`, {});
-    const win = window.open("", "_blank", "noopener,noreferrer");
-    if (win) {
-      win.document.write(res.html);
-      win.document.close();
-      win.print();
+    const res = await api.post<{ printable_html?: string; html?: string }>(`/trips/${id}/export`, {});
+    const markup = res.printable_html || res.html || "";
+    if (markup) {
+      if (!openPrintableTripHtml(markup)) {
+        window.print();
+      }
+    } else {
+      window.print();
     }
+  };
+
+  const handleWhatsAppShare = async (trip: TripDetail) => {
+    let token = trip.share_token;
+    if (!token) {
+      const res = await api.post<{ share_token: string }>(`/trips/${trip.id}/share`, {});
+      token = res.share_token;
+      await queryClient.invalidateQueries({ queryKey: ["dashboard-trips"] });
+    }
+    const url = `${window.location.origin}/trips/shared/${token}`;
+    const waUrl = buildWhatsAppShareUrl({
+      title: trip.title,
+      destinationName: trip.destination_name,
+      durationDays: trip.duration_days,
+      shareUrl: url,
+    });
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   if (authLoading) {
@@ -262,8 +283,17 @@ export default function DashboardTripsPage() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => void handleWhatsAppShare(t)}
+                      title="Share on WhatsApp"
+                      aria-label="Share on WhatsApp"
+                      className="rounded p-1.5 text-emerald-300 hover:bg-[#102B26] hover:text-emerald-200"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleExportPrint(t.id)}
-                      title="Print / Export"
+                      title="Export PDF / Print"
                       className="rounded p-1.5 text-[#A8B8B0] hover:bg-[#102B26] hover:text-[#F5F3EC]"
                     >
                       <Printer className="h-3.5 w-3.5" aria-hidden="true" />

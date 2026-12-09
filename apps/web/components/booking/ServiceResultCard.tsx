@@ -10,6 +10,8 @@ import {
   PriceDisplay,
   ProviderAttribution,
 } from "./BookingBadges";
+import { buildAffiliateBookingUrl } from "@/lib/affiliates";
+import { trackEvent } from "@/lib/analytics";
 
 export function ServiceResultCard({
   item,
@@ -27,7 +29,7 @@ export function ServiceResultCard({
   onStartCheckout?: (item: NormalizedTravelService) => void;
 }) {
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-4 hover:border-[#E9B86A]/45 transition-colors">
+    <article className="tripora-card flex flex-col justify-between rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-4 hover:border-[#E9B86A]/45">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <BookingProviderBadge providerName={item.provider_name} freshness={item.data_freshness} />
@@ -130,17 +132,47 @@ export function ServiceResultCard({
             >
               Proceed to Checkout
             </button>
+          ) : item.booking_url && onProceedBooking ? (
+            <button
+              type="button"
+              onClick={() => {
+                trackEvent("booking_click", {
+                  category: item.service_category,
+                  provider: item.provider_name,
+                  title: item.name,
+                });
+                onProceedBooking(item);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#E9B86A] px-3.5 py-1.5 font-semibold text-[#071411] hover:bg-[#f0c67e]"
+            >
+              Book this <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </button>
           ) : (
-            item.booking_url &&
-            onProceedBooking && (
-              <button
-                type="button"
-                onClick={() => onProceedBooking(item)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#E9B86A] px-3.5 py-1.5 font-semibold text-[#071411] hover:bg-[#f0c67e]"
-              >
-                Continue to Provider <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </button>
-            )
+            (() => {
+              const aff = buildAffiliateBookingUrl({
+                category: item.service_category,
+                title: item.name,
+                locationLabel: item.location_label,
+                directBookingUrl: item.booking_url,
+              });
+              return (
+                <a
+                  href={aff.url}
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("booking_click", {
+                      category: item.service_category,
+                      provider: aff.partnerLabel,
+                      title: item.name,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#E9B86A] px-3.5 py-1.5 font-semibold text-[#071411] hover:bg-[#f0c67e]"
+                >
+                  Book this via {aff.partnerLabel} <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              );
+            })()
           )}
         </div>
       </div>

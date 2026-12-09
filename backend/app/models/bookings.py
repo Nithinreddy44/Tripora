@@ -75,3 +75,37 @@ class BookingSearchEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     partial_failure: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="0", nullable=False
     )
+
+
+class TravelSearchRecord(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
+    __tablename__ = "travel_searches"
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    origin_query: Mapped[str] = mapped_column(String(160), nullable=False)
+    destination_slug: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    departure_date: Mapped[date] = mapped_column(Date, nullable=False)
+    return_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_round_trip: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1", nullable=False
+    )
+    flexible_dates: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    adults: Mapped[int] = mapped_column(Integer, default=2, server_default="2", nullable=False)
+    children: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    rooms: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    accommodation_category: Mapped[str] = mapped_column(
+        String(48), default="budget_hotel", server_default="budget_hotel", nullable=False
+    )
+    preferred_transport: Mapped[str] = mapped_column(
+        String(32), default="all", server_default="all", nullable=False
+    )
+    budget_per_person: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    currency_code: Mapped[str] = mapped_column(
+        String(8), default="INR", server_default="INR", nullable=False
+    )
+    summary_snapshot_json: Mapped[str] = mapped_column(
+        Text, default="{}", server_default="{}", nullable=False
+    )

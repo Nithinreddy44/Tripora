@@ -17,14 +17,15 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium tracking-tight transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none";
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium tracking-tight transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none active:scale-[0.99]";
 
   const variants = {
-    primary: "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e] active:bg-[#dca754]",
+    primary:
+      "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e] hover:shadow-md hover:shadow-[#E9B86A]/15 active:bg-[#dca754]",
     secondary:
       "bg-[#102B26] text-[#F5F3EC] border border-[#F5F3EC]/20 hover:border-[#E9B86A]/60 hover:bg-[#15352f]",
-    ghost: "bg-transparent text-[#F5F3EC] hover:bg-[#F5F3EC]/8",
-    danger: "bg-red-600 text-white hover:bg-red-500",
+    ghost: "bg-transparent text-[#F5F3EC] hover:bg-[#F5F3EC]/10",
+    danger: "bg-red-600 text-white hover:bg-red-500 hover:shadow-md hover:shadow-red-900/30",
   };
 
   const sizes = {

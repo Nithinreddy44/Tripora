@@ -368,7 +368,7 @@ async def confirm_planner_action(
 
 @router.get("/suggestions")
 async def ai_suggestions(
-    destination_slug: str | None = None,
+    destination_slug: str | None = Query(default=None, max_length=120),
     auth: AuthContext | None = Depends(get_optional_auth),
     db: AsyncSession = Depends(get_db),
 ):

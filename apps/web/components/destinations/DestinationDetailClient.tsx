@@ -33,6 +33,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { DestinationMap } from "@/components/maps/DestinationMap";
+import { GuideAdSlot } from "@/components/monetization/SponsoredPlacement";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { SaveFavoriteControl } from "@/components/ui/SaveFavoriteControl";
 import { DestinationCard } from "@/components/ui/DestinationCard";
@@ -1082,6 +1083,8 @@ export function DestinationDetailClient({
             </div>
           </section>
         )}
+
+        <GuideAdSlot destinationName={destination.name} regionName={destination.region_name} />
       </div>
 
       <AddToTripModal

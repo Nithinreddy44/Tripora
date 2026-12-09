@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,5 +23,8 @@ async def get_destination_weather(destination_id: uuid.UUID, db: AsyncSession = 
 
 
 @router.get("/currency/rates")
-async def currency_rates(base: str = "USD", db: AsyncSession = Depends(get_db)):
-    return await get_exchange_rates(db, base_currency=base)
+async def currency_rates(
+    base: str = Query(default="USD", min_length=3, max_length=3, pattern="^[A-Za-z]{3}$"),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_exchange_rates(db, base_currency=base.upper())

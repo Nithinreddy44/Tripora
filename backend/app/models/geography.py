@@ -92,6 +92,14 @@ class Region(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False)
     region_type: Mapped[str] = mapped_column(String(48), default="state_or_province", server_default="state_or_province", nullable=False)
+    parent_region_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("regions.id", ondelete="SET NULL"), nullable=True
+    )
+    iso_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    local_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    capital: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     country: Mapped["Country"] = relationship(back_populates="regions")
 
@@ -221,6 +229,12 @@ class Attraction(
     opening_hours_notes: Mapped[str | None] = mapped_column(String(240), nullable=True)
     website_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     accessibility_notes: Mapped[str | None] = mapped_column(String(280), nullable=True)
+    local_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    aliases_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
+    district_name: Mapped[str | None] = mapped_column(String(120), index=True, nullable=True)
+    state_slug: Mapped[str | None] = mapped_column(String(120), index=True, nullable=True)
+    is_hidden_gem: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    quality_score: Mapped[int] = mapped_column(Integer, default=50, server_default="50", nullable=False)
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     is_seed_data: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -238,3 +252,36 @@ class SearchHistory(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     query: Mapped[str] = mapped_column(String(160), nullable=False)
     destination_slug: Mapped[str | None] = mapped_column(String(140), nullable=True)
+
+
+class TourismCircuit(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "tourism_circuits"
+
+    slug: Mapped[str] = mapped_column(String(140), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    circuit_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    is_official_designation: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    best_season: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    recommended_days: Mapped[int] = mapped_column(Integer, default=5, server_default="5", nullable=False)
+    stops_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
+    states_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
+
+
+class TourismIngestionJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "tourism_ingestion_jobs"
+
+    requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    scope_type: Mapped[str] = mapped_column(String(32), default="state", server_default="state", nullable=False)
+    target_state_slug: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    target_district: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    source_name: Mapped[str] = mapped_column(String(80), default="openstreetmap", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="queued", server_default="queued", nullable=False)
+    discovered_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    imported_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    duplicate_skipped_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)

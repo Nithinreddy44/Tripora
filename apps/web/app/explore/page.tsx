@@ -12,6 +12,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DestinationCard } from "@/components/ui/DestinationCard";
 import { DestinationMap } from "@/components/maps/DestinationMap";
 import { DestinationSearchBar } from "@/components/search/DestinationSearchBar";
+import { GuideAdSlot } from "@/components/monetization/SponsoredPlacement";
 
 const STYLES = ["all", "spiritual", "beaches", "heritage", "nature", "culture", "adventure"];
 const PAGE_SIZE = 9;
@@ -419,6 +420,10 @@ function ExploreContent() {
           )}
         </>
       )}
+
+      <div className="mt-10">
+        <GuideAdSlot destinationName="Global Destinations" regionName="Top Partner Stays & Experiences" />
+      </div>
     </div>
   );
 }

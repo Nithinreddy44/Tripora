@@ -12,6 +12,7 @@ import type {
   DestinationSummary,
 } from "@tripora/shared-types";
 import { api } from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import { AIResponseLoader } from "./AIResponseLoader";
 import { AIUsageStatus } from "./AIUsageStatus";
@@ -180,6 +181,10 @@ export function AIChatInterface() {
     if (!textOverride) setInput("");
     setLoading(true);
     setLastFailedPrompt(null);
+    trackEvent("ai_question", {
+      destination: destinationSlug || "global",
+      prompt_length: prompt.length,
+    });
 
     try {
       const res = await api.post<AIChatResponse>("/ai/chat", {

@@ -36,10 +36,10 @@ export function AttractionCard({
 }: AttractionCardProps) {
   return (
     <article
-      className={`rounded-xl border p-4 transition-colors ${
+      className={`group tripora-card rounded-xl border p-4 ${
         active
-          ? "border-[#E9B86A] bg-[#102B26]"
-          : "border-[#F5F3EC]/12 bg-[#0c1e1a] hover:border-[#F5F3EC]/25"
+          ? "border-[#E9B86A] bg-[#102B26] shadow-md shadow-[#E9B86A]/10"
+          : "border-[#F5F3EC]/12 bg-[#0c1e1a] hover:border-[#E9B86A]/35"
       }`}
     >
       <div className="flex gap-3.5 items-start">
@@ -55,7 +55,7 @@ export function AttractionCard({
                 fill
                 loading="lazy"
                 sizes="80px"
-                className="object-cover"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#173B55] to-[#102B26]">

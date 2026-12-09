@@ -763,6 +763,100 @@ async def get_shared_trip_v2(token: str, db: AsyncSession = Depends(get_db)):
     return await resolve_shared_trip(db, token)
 
 
+@shared_trips_router.post(
+    "/{token}/save",
+    response_model=TripOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("shared_trip_save", max_requests=30, window_seconds=60))],
+)
+async def save_shared_trip_to_account(
+    token: str,
+    auth: AuthContext = Depends(get_current_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    shared = await resolve_shared_trip(db, token)
+    orig = (
+        await db.execute(
+            select(Trip)
+            .where(Trip.id == shared.id, Trip.deleted_at.is_(None))
+            .options(selectinload(Trip.days).selectinload(ItineraryDay.stops))
+        )
+    ).scalar_one_or_none()
+    if not orig:
+        raise HTTPException(status_code=404, detail="Shared trip not found")
+
+    copy_trip = Trip(
+        owner_id=auth.user.id,
+        destination_id=orig.destination_id,
+        title=f"{orig.title} (Saved)",
+        start_date=orig.start_date,
+        end_date=orig.end_date,
+        duration_days=orig.duration_days,
+        travelers_count=orig.travelers_count,
+        adults_count=orig.adults_count,
+        children_count=orig.children_count,
+        infants_count=orig.infants_count,
+        budget_tier=orig.budget_tier,
+        currency_code=orig.currency_code,
+        custom_budget_usd=orig.custom_budget_usd,
+        estimated_total_usd=orig.estimated_total_usd,
+        budget_breakdown_json=orig.budget_breakdown_json,
+        warnings_json=orig.warnings_json,
+        pace=orig.pace,
+        interests_json=orig.interests_json,
+        status="planning",
+        notes=orig.notes,
+    )
+    db.add(copy_trip)
+    await db.flush()
+    for d in orig.days:
+        nd = ItineraryDay(
+            trip_id=copy_trip.id,
+            day_number=d.day_number,
+            trip_date=d.trip_date,
+            title=d.title,
+            summary=d.summary,
+            estimated_cost_usd=d.estimated_cost_usd,
+        )
+        db.add(nd)
+        await db.flush()
+        for s in d.stops:
+            ns = ItineraryStop(
+                day_id=nd.id,
+                attraction_id=s.attraction_id,
+                title=s.title,
+                custom_activity_name=s.custom_activity_name,
+                stop_type=s.stop_type,
+                time_of_day=s.time_of_day,
+                start_time=s.start_time,
+                end_time=s.end_time,
+                duration_minutes=s.duration_minutes,
+                travel_minutes_from_prev=s.travel_minutes_from_prev,
+                travel_distance_km=s.travel_distance_km,
+                transport_mode=s.transport_mode,
+                route_status=s.route_status,
+                estimated_cost_usd=s.estimated_cost_usd,
+                notes=s.notes,
+                latitude=s.latitude,
+                longitude=s.longitude,
+                order_index=s.order_index,
+            )
+            db.add(ns)
+    await write_audit_log(db, auth.user.id, "trip.saved_from_share", "trip", str(copy_trip.id))
+    await db.commit()
+    loaded = (
+        await db.execute(
+            select(Trip)
+            .where(Trip.id == copy_trip.id)
+            .options(selectinload(Trip.days).selectinload(ItineraryDay.stops), selectinload(Trip.preference))
+        )
+    ).scalar_one()
+    dest = (
+        await db.execute(select(Destination).where(Destination.id == copy_trip.destination_id))
+    ).scalar_one_or_none()
+    return to_trip_out(loaded, dest)
+
+
 @trips_router.post("/{trip_id}/expenses", response_model=ExpenseOut, status_code=status.HTTP_201_CREATED)
 async def create_trip_expense(
     trip_id: uuid.UUID,

@@ -26,6 +26,9 @@ IMAGE_BY_SLUG = {
     "varanasi-india": "/images/destinations/jaipur.png",
     "munnar-kerala-india": "/images/destinations/kyoto.png",
     "goa-india": "/images/destinations/rameswaram.png",
+    "hyderabad-india": "/images/destinations/jaipur.png",
+    "hampi-india": "/images/destinations/jaipur.png",
+    "coorg-india": "/images/destinations/kyoto.png",
     "kyoto-japan": "/images/destinations/kyoto.png",
     "bali-indonesia": "/images/destinations/rameswaram.png",
     "singapore-city": "/images/destinations/amalfi.png",
@@ -169,6 +172,43 @@ TRANSIT_UPDATES_EXISTING = {
         "local_notes": "Pack light luggage—many cliffside towns involve steep stone staircases from bus stops and harbors.",
     },
 }
+
+def build_india_destination_entry(
+    *,
+    slug: str,
+    name: str,
+    region_name: str,
+    tagline: str,
+    summary: str,
+    latitude: float,
+    longitude: float,
+    days_min: int,
+    days_max: int,
+    best_season: str,
+    budget_usd: float,
+    styles: list[str],
+    transit: dict,
+    attractions: list[tuple[str, str, str, str, float, float, int]],
+) -> dict:
+    """Reusable template for adding verified Indian destinations with transit, season, budget, and attractions."""
+    return {
+        "slug": slug,
+        "name": name,
+        "country_iso": "IND",
+        "region_name": region_name,
+        "tagline": tagline,
+        "summary": summary,
+        "latitude": latitude,
+        "longitude": longitude,
+        "days_min": days_min,
+        "days_max": days_max,
+        "best_season": best_season,
+        "budget_usd": budget_usd,
+        "styles": styles,
+        "transit": transit,
+        "attractions": attractions,
+    }
+
 
 NEW_GLOBAL_DESTINATIONS = [
     {
@@ -578,4 +618,97 @@ NEW_GLOBAL_DESTINATIONS = [
             ("skyline-bob-peak-lake-wakatipu", "Bob's Peak & Lake Wakatipu", "adventure", "Panoramic gondola ridge and lakeside trail overlooking The Remarkables.", -45.0258, 168.6531, 120),
         ],
     },
+    build_india_destination_entry(
+        slug="hyderabad-india",
+        name="Hyderabad",
+        region_name="Telangana",
+        tagline="Qutb Shahi citadels, Deccan bazaars, and aromatic culinary heritage.",
+        summary="Telangana's capital blends 16th-century granite fortresses, pearl and bangle bazaars around Charminar, serene Hussain Sagar lakeside promenades, and thriving tech districts.",
+        latitude=17.3850,
+        longitude=78.4867,
+        days_min=2,
+        days_max=4,
+        best_season="October – February",
+        budget_usd=48.0,
+        styles=["heritage", "culture", "food"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Rajiv Gandhi International Airport", "hub_code": "HYD", "summary": "Major South Indian international and domestic hub with direct flights across India, Gulf, Europe, and Singapore.", "estimated_transfer": "24 km · 40 min via PVNR Expressway / Pushpak Airport Liner"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Secunderabad & Hyderabad Deccan (Nampally)", "hub_code": "SC", "summary": "Vande Bharat, Shatabdi, and express rail links to Bengaluru, Chennai, Vijayawada, Mumbai, and New Delhi.", "estimated_transfer": "Connected directly by Hyderabad Metro Rail"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Mahatma Gandhi Bus Station (MGBS)", "hub_code": "TGSRTC", "summary": "Frequent TGSRTC Garuda/Rajdhani AC coaches across Telangana, Andhra Pradesh, Karnataka, and Maharashtra.", "estimated_transfer": "Direct Metro interchange at MGBS"},
+            ],
+            "local_notes": "Use Hyderabad Metro for cross-city hops and visit Old City monuments early morning before bazaar crowds.",
+        },
+        attractions=[
+            ("charminar-laad-bazaar", "Charminar & Laad Bazaar", "heritage", "Iconic 1591 four-minaret monument framed by historic bangle and spice lanes.", 17.3616, 78.4747, 90),
+            ("golconda-fort-hyderabad", "Golconda Fort", "heritage", "Sprawling medieval granite citadel famous for acoustic engineering and sunset ramparts.", 17.3833, 78.4011, 150),
+            ("salar-jung-museum", "Salar Jung Museum", "culture", "Riverside museum housing one of India's largest single-family art and manuscript collections.", 17.3714, 78.4804, 120),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="hampi-india",
+        name="Hampi",
+        region_name="Karnataka",
+        tagline="UNESCO boulder-strewn river valley of Vijayanagara stone temples.",
+        summary="Scattered across granite tors beside the Tungabhadra River, Hampi preserves the grand 14th-century Vijayanagara Empire capitals, carved stone chariots, and sunrise hilltops.",
+        latitude=15.3350,
+        longitude=76.4600,
+        days_min=2,
+        days_max=3,
+        best_season="October – February",
+        budget_usd=38.0,
+        styles=["heritage", "spiritual", "nature"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Jindal Vijaynagar Airport (Toranagallu) / Hubballi", "hub_code": "VDY", "summary": "Regional flights from Bengaluru and Hyderabad into VDY (~35 km) or wider connections via Hubballi (HBX).", "estimated_transfer": "35 km · 50 min taxi from VDY"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Hosapete Junction", "hub_code": "HPT", "summary": "Overnight Hampi Express from Bengaluru and daily trains from Hyderabad and Hubballi.", "estimated_transfer": "13 km · 25 min auto/bus to Hampi Bazaar"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Hosapete & Hampi KSRTC Stand", "hub_code": "KSRTC", "summary": "Overnight KSRTC Airavat sleeper buses from Bengaluru, Mysuru, Goa, and Hyderabad.", "estimated_transfer": "Frequent local shuttles between Hosapete and Hampi"},
+            ],
+            "local_notes": "Rent bicycles or e-rickshaws to explore the Royal Enclosure and Vittala Temple complex.",
+        },
+        attractions=[
+            ("virupaksha-temple-hampi", "Virupaksha Temple", "spiritual", "Living 7th-century-origin Shiva temple with towering gopuram overlooking Hampi Bazaar.", 15.3350, 76.4586, 90),
+            ("vittala-temple-stone-chariot", "Vijaya Vittala Temple & Stone Chariot", "heritage", "Masterpiece Vijayanagara complex famed for musical pillars and the sculpted granite chariot.", 15.3422, 76.4754, 120),
+            ("matanga-hill-sunrise", "Matanga Hill", "nature", "Short rocky climb rewarding travelers with panoramic sunrise views over boulder ruins.", 15.3324, 76.4648, 90),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="coorg-india",
+        name="Coorg (Kodagu)",
+        region_name="Karnataka",
+        tagline="Misty coffee estates, rainforest waterfalls, and Kodava hospitality.",
+        summary="High in the Western Ghats of southern Karnataka, Kodagu offers emerald arabica plantations, misty viewpoints around Madikeri, Tibetan monastery architecture, and river rafting.",
+        latitude=12.4244,
+        longitude=75.7382,
+        days_min=2,
+        days_max=4,
+        best_season="October – May",
+        budget_usd=52.0,
+        styles=["nature", "adventure", "culture"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Kannur (CNN) & Mangaluru (IXE) Airports", "hub_code": "CNN", "summary": "Closest domestic/international airports at Kannur (~95 km) and Mangaluru (~140 km), plus Bengaluru (BLR).", "estimated_transfer": "2.5–3h hill drive from Kannur"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Mysuru Junction", "hub_code": "MYS", "summary": "Shatabdi and Vande Bharat rail connections from Bengaluru and Chennai.", "estimated_transfer": "118 km · 2.5–3h road ascent to Madikeri"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Madikeri KSRTC Bus Stand", "hub_code": "KSRTC", "summary": "Frequent KSRTC Flybus and Airavat coaches from Bengaluru, Mysuru, and Mangaluru.", "estimated_transfer": "Central Madikeri hub"},
+            ],
+            "local_notes": "Monsoon months (June–August) bring lush waterfalls with heavy mist; carry rain protection.",
+        },
+        attractions=[
+            ("abbey-falls-madikeri", "Abbey Falls", "nature", "Cascading Western Ghats waterfall tucked inside private coffee and spice estates.", 12.4586, 75.7168, 75),
+            ("rajas-seat-madikeri", "Raja's Seat", "nature", "Hilltop garden pavilion overlooking layered Kodagu valleys at sunrise and sunset.", 12.4150, 75.7380, 60),
+            ("namdroling-monastery-bylakuppe", "Namdroling Monastery (Golden Temple)", "spiritual", "Serene Tibetan Buddhist monastery complex near Kushalnagar with ornate golden murals.", 12.4326, 75.9675, 90),
+        ],
+    ),
 ]

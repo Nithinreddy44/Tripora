@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     admin,
     ai,
+    analytics,
     assistant,
     attractions,
     auth,
@@ -12,6 +13,7 @@ from app.api.v1 import (
     dashboard,
     destinations,
     health,
+    india,
     maps,
     media,
     notifications,
@@ -19,6 +21,7 @@ from app.api.v1 import (
     reviews,
     saved_places,
     search,
+    travel,
     trips,
     trips_routes,
     users,
@@ -54,3 +57,6 @@ api_router.include_router(reviews.router)
 api_router.include_router(bookings.router)
 api_router.include_router(payments.router)
 api_router.include_router(admin.router)
+api_router.include_router(analytics.router)
+api_router.include_router(travel.router)
+api_router.include_router(india.router)

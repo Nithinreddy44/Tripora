@@ -12,6 +12,7 @@ import {
   Copy,
   GripVertical,
   Map as MapIcon,
+  MessageCircle,
   Plus,
   Printer,
   Redo2,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import type { AttractionSummary, DestinationDetail, TripDetail, TripExpense } from "@tripora/shared-types";
 import { formatDurationMinutes } from "@tripora/shared-utils";
+import { buildWhatsAppShareUrl } from "@/components/trips/TripShareActions";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -561,7 +563,36 @@ export function TripEditorClient({ tripId }: TripEditorClientProps) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 px-3 py-2 text-xs text-[#F5F3EC] hover:border-[#E9B86A]"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Export / Print
+            Export PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              let token = draft.share_token;
+              if (!token) {
+                const res = await api.post<{ share_token: string }>(`/trips/${draft.id}/share`, {
+                  expires_in_hours: 168,
+                });
+                token = res.share_token;
+                setDraft({ ...draft, is_public: true, share_token: token });
+              }
+              const fullUrl = `${window.location.origin}/trips/shared/${token}`;
+              window.open(
+                buildWhatsAppShareUrl({
+                  title: draft.title,
+                  destinationName: draft.destination_name,
+                  durationDays: draft.duration_days,
+                  shareUrl: fullUrl,
+                }),
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+          >
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            Share on WhatsApp
           </button>
 
           <Link
