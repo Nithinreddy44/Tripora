@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.deps import AuthContext, require_permissions
 from app.api.v1.destinations import to_attraction_out, to_destination_summary
+from app.core.cache import cache_service
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.integrations.ai import get_ai_provider
@@ -19,7 +20,7 @@ from app.integrations.payment_providers import list_payment_gateways_status
 from app.models.auth import Role, User, UserRole
 from app.models.bookings import BookingRecord, BookingSearchEvent
 from app.models.community import CommunityPost, KnowledgeDocument, Notification, Report, Review
-from app.models.geography import Attraction, Destination, DestinationImage
+from app.models.geography import Attraction, Country, Destination, DestinationImage, Region
 from app.models.operations import (
     AIUsageLog,
     APIProviderConfig,
@@ -42,6 +43,11 @@ from app.services.audit import write_audit_log
 from app.services.import_pipeline import (
     commit_destination_import,
     preview_destination_import,
+)
+from app.services.tourism_quality import (
+    VALID_EDITORIAL_STATUSES,
+    compute_attraction_quality,
+    compute_destination_quality,
 )
 from app.services.notification_service import notify_user
 from app.services.payment_service import (
@@ -286,7 +292,68 @@ async def admin_list_destinations(
             .order_by(Destination.updated_at.desc())
         )
     ).scalars().all()
-    return {"destinations": [to_destination_summary(d) for d in rows]}
+    return {
+        "destinations": [to_destination_summary(d) for d in rows],
+        "quality_by_id": {str(d.id): compute_destination_quality(d) for d in rows},
+    }
+
+
+class EditorialWorkflowIn(BaseModel):
+    editorial_status: str = Field(
+        pattern="^(draft|review|verified|published|needs_update|archived)$"
+    )
+    verification_notes: str | None = Field(default=None, max_length=1000)
+
+
+@router.patch("/destinations/{destination_id}/workflow")
+async def admin_update_destination_workflow(
+    destination_id: uuid.UUID,
+    payload: EditorialWorkflowIn,
+    auth: AuthContext = Depends(require_permissions("admin:destinations:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    dest = (
+        await db.execute(
+            select(Destination)
+            .where(Destination.id == destination_id, Destination.deleted_at.is_(None))
+            .options(selectinload(Destination.images))
+        )
+    ).scalar_one_or_none()
+    if not dest:
+        raise HTTPException(status_code=404, detail="Destination not found")
+
+    if payload.editorial_status not in VALID_EDITORIAL_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid editorial status")
+
+    dest.editorial_status = payload.editorial_status
+    if payload.verification_notes is not None:
+        dest.verification_notes = payload.verification_notes
+
+    if payload.editorial_status in ("verified", "published"):
+        dest.verification_status = "verified"
+        dest.verified_at = datetime.now(timezone.utc)
+        dest.verified_by_id = auth.user.id
+        if payload.editorial_status == "published":
+            dest.is_published = True
+    elif payload.editorial_status in ("draft", "archived", "needs_update"):
+        if payload.editorial_status in ("draft", "archived"):
+            dest.is_published = False
+        if payload.editorial_status == "needs_update":
+            dest.verification_status = "pending"
+
+    q = compute_destination_quality(dest)
+    dest.quality_score = q["score"]
+    await write_audit_log(
+        db,
+        auth.user.id,
+        "destination.workflow_updated",
+        "destination",
+        str(dest.id),
+        {"editorial_status": dest.editorial_status, "quality_score": dest.quality_score},
+    )
+    await db.commit()
+    await cache_service.delete(f"destination:detail:{dest.slug}")
+    return {"id": str(dest.id), "editorial_status": dest.editorial_status, "quality": q}
 
 
 @router.post("/import/preview")
@@ -334,7 +401,111 @@ async def admin_list_attractions(
             .order_by(Attraction.updated_at.desc())
         )
     ).scalars().all()
-    return {"attractions": [to_attraction_out(a) for a in rows]}
+    return {
+        "attractions": [to_attraction_out(a) for a in rows],
+        "quality_by_id": {str(a.id): compute_attraction_quality(a) for a in rows},
+    }
+
+
+@router.patch("/attractions/{attraction_id}/workflow")
+async def admin_update_attraction_workflow(
+    attraction_id: uuid.UUID,
+    payload: EditorialWorkflowIn,
+    auth: AuthContext = Depends(require_permissions("admin:attractions:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    attr = (
+        await db.execute(
+            select(Attraction).where(Attraction.id == attraction_id, Attraction.deleted_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if not attr:
+        raise HTTPException(status_code=404, detail="Attraction not found")
+
+    attr.editorial_status = payload.editorial_status
+    if payload.verification_notes is not None:
+        attr.verification_notes = payload.verification_notes
+
+    if payload.editorial_status in ("verified", "published"):
+        attr.verification_status = "verified"
+        attr.verified_at = datetime.now(timezone.utc)
+        attr.verified_by_id = auth.user.id
+        if payload.editorial_status == "published":
+            attr.is_published = True
+    elif payload.editorial_status in ("draft", "archived", "needs_update"):
+        if payload.editorial_status in ("draft", "archived"):
+            attr.is_published = False
+        if payload.editorial_status == "needs_update":
+            attr.verification_status = "pending"
+
+    q = compute_attraction_quality(attr)
+    attr.quality_score = q["score"]
+    await write_audit_log(
+        db,
+        auth.user.id,
+        "attraction.workflow_updated",
+        "attraction",
+        str(attr.id),
+        {"editorial_status": attr.editorial_status, "quality_score": attr.quality_score},
+    )
+    await db.commit()
+    return {"id": str(attr.id), "editorial_status": attr.editorial_status, "quality": q}
+
+
+@router.get("/tourism-quality")
+async def admin_tourism_quality_summary(
+    auth: AuthContext = Depends(require_permissions("admin:destinations:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    dests = (
+        await db.execute(
+            select(Destination)
+            .where(Destination.deleted_at.is_(None))
+            .options(selectinload(Destination.images))
+        )
+    ).scalars().all()
+    attrs = (
+        await db.execute(select(Attraction).where(Attraction.deleted_at.is_(None)))
+    ).scalars().all()
+    open_reports = (
+        await db.execute(
+            select(func.count(Report.id)).where(
+                Report.status == "pending",
+                Report.target_type.in_(["destination", "attraction"]),
+            )
+        )
+    ).scalar_one()
+    india = (await db.execute(select(Country).where(Country.iso_code == "IND"))).scalar_one_or_none()
+    india_states = 0
+    if india:
+        india_states = (
+            await db.execute(
+                select(func.count(Region.id)).where(
+                    Region.country_id == india.id,
+                    Region.region_type.in_(["state", "union_territory"]),
+                )
+            )
+        ).scalar_one()
+
+    dest_scores = [compute_destination_quality(d)["score"] for d in dests]
+    attr_scores = [compute_attraction_quality(a)["score"] for a in attrs]
+
+    return {
+        "destinations": {
+            "total": len(dests),
+            "published": sum(1 for d in dests if d.is_published),
+            "verified": sum(1 for d in dests if d.verification_status == "verified"),
+            "average_quality_score": round(sum(dest_scores) / len(dest_scores), 1) if dest_scores else 0,
+        },
+        "attractions": {
+            "total": len(attrs),
+            "published": sum(1 for a in attrs if a.is_published),
+            "verified": sum(1 for a in attrs if a.verification_status == "verified"),
+            "average_quality_score": round(sum(attr_scores) / len(attr_scores), 1) if attr_scores else 0,
+        },
+        "india_states_and_uts_indexed": india_states,
+        "open_correction_reports": open_reports,
+    }
 
 
 @router.get("/analytics")

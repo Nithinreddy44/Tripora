@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Download, Plus, Search } from "lucide-react";
-import type { DestinationSummary } from "@tripora/shared-types";
+import type { DataQualitySummary, DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Modal } from "@/components/ui/Modal";
@@ -58,7 +58,11 @@ export default function AdminDestinationsPage() {
 
   const { data } = useQuery({
     queryKey: ["admin-destinations"],
-    queryFn: () => api.get<{ destinations: DestinationSummary[] }>("/admin/destinations"),
+    queryFn: () =>
+      api.get<{
+        destinations: DestinationSummary[];
+        quality_by_id?: Record<string, DataQualitySummary>;
+      }>("/admin/destinations"),
   });
 
   const destinations = (data?.destinations ?? []).filter(
@@ -69,12 +73,23 @@ export default function AdminDestinationsPage() {
   );
 
   const togglePublish = async (d: DestinationSummary) => {
-    await api.patch(`/destinations/${d.id}`, { is_published: !d.is_published });
+    await api.patch(`/admin/destinations/${d.id}/workflow`, {
+      editorial_status: d.is_published ? "draft" : "published",
+    });
     queryClient.invalidateQueries({ queryKey: ["admin-destinations"] });
   };
 
   const verifyDestination = async (d: DestinationSummary) => {
-    await api.patch(`/destinations/${d.id}`, { verification_status: "verified" });
+    await api.patch(`/admin/destinations/${d.id}/workflow`, {
+      editorial_status: d.is_published ? "published" : "verified",
+    });
+    queryClient.invalidateQueries({ queryKey: ["admin-destinations"] });
+  };
+
+  const markNeedsUpdate = async (d: DestinationSummary) => {
+    await api.patch(`/admin/destinations/${d.id}/workflow`, {
+      editorial_status: "needs_update",
+    });
     queryClient.invalidateQueries({ queryKey: ["admin-destinations"] });
   };
 
@@ -185,49 +200,63 @@ export default function AdminDestinationsPage() {
               <th scope="col" className="px-4 py-3">Destination</th>
               <th scope="col" className="px-4 py-3">Country / Region</th>
               <th scope="col" className="px-4 py-3">Status</th>
+              <th scope="col" className="px-4 py-3">Quality</th>
               <th scope="col" className="px-4 py-3">Published</th>
               <th scope="col" className="px-4 py-3">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {destinations.map((d) => (
-              <tr key={d.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium text-slate-900">{d.name}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  {d.country_name} {d.region_name ? `· ${d.region_name}` : ""}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      d.verification_status === "verified"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-800"
-                    }`}
-                  >
-                    {d.verification_status}
-                  </span>
-                </td>
-                <td className="px-4 py-3">{d.is_published ? "Published" : "Draft"}</td>
-                <td className="px-4 py-3 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => togglePublish(d)}
-                    className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
-                  >
-                    {d.is_published ? "Unpublish" : "Publish"}
-                  </button>
-                  {d.verification_status !== "verified" && (
+            {destinations.map((d) => {
+              const q = data?.quality_by_id?.[d.id];
+              return (
+                <tr key={d.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-3 font-medium text-slate-900">{d.name}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {d.country_name} {d.region_name ? `· ${d.region_name}` : ""}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        d.verification_status === "verified"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {q?.editorial_status || d.verification_status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-medium text-slate-700">
+                    {q ? `${q.score}/100 (${q.grade})` : "—"}
+                  </td>
+                  <td className="px-4 py-3">{d.is_published ? "Published" : "Draft"}</td>
+                  <td className="px-4 py-3 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => verifyDestination(d)}
-                      className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white"
+                      onClick={() => togglePublish(d)}
+                      className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
                     >
-                      Verify
+                      {d.is_published ? "Unpublish" : "Publish"}
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+                    {d.verification_status !== "verified" && (
+                      <button
+                        type="button"
+                        onClick={() => verifyDestination(d)}
+                        className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white"
+                      >
+                        Verify
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => markNeedsUpdate(d)}
+                      className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                    >
+                      Needs Update
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

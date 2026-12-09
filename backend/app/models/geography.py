@@ -125,8 +125,17 @@ class Destination(
     )
 
     tagline: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    local_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    aliases_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
     destination_type: Mapped[str] = mapped_column(String(48), default="city", server_default="city", nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
+    historical_background: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    geography_notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    languages_spoken_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
+    customs_notes: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    safety_advisory: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    official_website_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    population_estimate: Mapped[int | None] = mapped_column(Integer, nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     why_visit_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     local_experiences_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
@@ -157,6 +166,11 @@ class Destination(
     seo_title: Mapped[str | None] = mapped_column(String(180), nullable=True)
     seo_description: Mapped[str | None] = mapped_column(String(320), nullable=True)
 
+    editorial_status: Mapped[str] = mapped_column(
+        String(32), default="draft", server_default="draft", index=True, nullable=False
+    )
+    verification_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    quality_score: Mapped[int] = mapped_column(Integer, default=50, server_default="50", nullable=False)
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     is_seed_data: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -169,6 +183,12 @@ class Destination(
         back_populates="destination", cascade="all, delete-orphan"
     )
     attractions: Mapped[list["Attraction"]] = relationship(
+        back_populates="destination", cascade="all, delete-orphan"
+    )
+    aliases: Mapped[list["DestinationAlias"]] = relationship(
+        back_populates="destination", cascade="all, delete-orphan"
+    )
+    events: Mapped[list["DestinationEvent"]] = relationship(
         back_populates="destination", cascade="all, delete-orphan"
     )
 
@@ -219,7 +239,19 @@ class Attraction(
 
     slug: Mapped[str] = mapped_column(String(140), nullable=False)
     name: Mapped[str] = mapped_column(String(180), index=True, nullable=False)
+    subcategory: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    address_text: Mapped[str | None] = mapped_column(String(320), nullable=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
+    history_significance: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    best_season: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    visitor_rules: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    photography_rules: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    facilities_json: Mapped[str] = mapped_column(Text, default="[]", server_default="[]", nullable=False)
+    safety_guidance: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    editorial_status: Mapped[str] = mapped_column(
+        String(32), default="draft", server_default="draft", index=True, nullable=False
+    )
+    verification_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
     recommended_duration_minutes: Mapped[int] = mapped_column(Integer, default=90, nullable=False)
@@ -285,3 +317,33 @@ class TourismIngestionJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     imported_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     duplicate_skipped_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class DestinationAlias(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "destination_aliases"
+    __table_args__ = (
+        UniqueConstraint("destination_id", "language_code", "name", name="uq_dest_alias_lang_name"),
+    )
+
+    destination_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    language_code: Mapped[str] = mapped_column(String(12), default="en", nullable=False)
+    name: Mapped[str] = mapped_column(String(180), index=True, nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+
+    destination: Mapped["Destination"] = relationship(back_populates="aliases")
+
+
+class DestinationEvent(Base, UUIDPrimaryKeyMixin, TimestampMixin, VerificationTrackingMixin):
+    __tablename__ = "destination_events"
+
+    destination_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("destinations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    season_or_months: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    destination: Mapped["Destination"] = relationship(back_populates="events")

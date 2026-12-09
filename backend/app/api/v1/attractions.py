@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import datetime, timezone
 
@@ -23,10 +24,12 @@ from app.schemas.destinations import (
     AttractionDetailOut,
     AttractionOut,
     AttractionPatchIn,
+    DataQualitySummaryOut,
     MediaGalleryItemOut,
 )
 from app.services.audit import write_audit_log
 from app.services.geo_queries import query_nearby_attractions
+from app.services.tourism_quality import compute_attraction_quality
 
 router = APIRouter(prefix="/attractions", tags=["attractions"])
 
@@ -271,6 +274,19 @@ async def get_attraction(id_or_slug: str, db: AsyncSession = Depends(get_db)):
             )
             for r in related_rows
         ],
+        subcategory=attr.subcategory,
+        address_text=attr.address_text,
+        history_significance=attr.history_significance or "",
+        best_season=attr.best_season,
+        visitor_rules=attr.visitor_rules or "",
+        photography_rules=attr.photography_rules or "",
+        facilities=(
+            json.loads(attr.facilities_json)
+            if attr.facilities_json and attr.facilities_json.startswith("[")
+            else []
+        ),
+        safety_guidance=attr.safety_guidance or "",
+        quality_summary=DataQualitySummaryOut(**compute_attraction_quality(attr)),
     )
 
 

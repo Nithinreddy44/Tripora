@@ -118,6 +118,24 @@ export interface AttractionSummary {
   review_count?: number;
 }
 
+export interface DataQualitySummary {
+  score: number;
+  grade: string;
+  editorial_status: string;
+  verification_status: string;
+  missing_fields: string[];
+  last_updated_at?: string | null;
+  verified_at?: string | null;
+}
+
+export interface DestinationEvent {
+  name: string;
+  season_or_months: string;
+  description: string;
+  source_url?: string | null;
+  verification_status: string;
+}
+
 export interface AttractionDetail extends AttractionSummary {
   country_name?: string | null;
   category_name?: string | null;
@@ -128,6 +146,15 @@ export interface AttractionDetail extends AttractionSummary {
   gallery: MediaGalleryItem[];
   nearby_attractions: AttractionSummary[];
   related_attractions: AttractionSummary[];
+  subcategory?: string | null;
+  address_text?: string | null;
+  history_significance?: string;
+  best_season?: string | null;
+  visitor_rules?: string;
+  photography_rules?: string;
+  facilities?: string[];
+  safety_guidance?: string;
+  quality_summary?: DataQualitySummary | null;
 }
 
 export interface TransitModeOption {
@@ -162,6 +189,17 @@ export interface DestinationDetail extends DestinationSummary {
   attractions: AttractionSummary[];
   nearby_destinations: DestinationSummary[];
   faqs: Array<{ question: string; answer: string }>;
+  local_name?: string | null;
+  aliases?: string[];
+  historical_background?: string;
+  geography_notes?: string;
+  languages_spoken?: string[];
+  customs_notes?: string;
+  safety_advisory?: string;
+  official_website_url?: string | null;
+  population_estimate?: number | null;
+  events_and_festivals?: DestinationEvent[];
+  quality_summary?: DataQualitySummary | null;
 }
 
 export interface ItineraryStop {

@@ -29,6 +29,7 @@ import { useAuth } from "@/lib/auth-context";
 import { DestinationMap } from "@/components/maps/DestinationMap";
 import { ImageGallery } from "@/components/ui/ImageGallery";
 import { AttractionCard } from "@/components/ui/AttractionCard";
+import { TourismQualityPanel } from "@/components/ui/TourismQualityPanel";
 import { AddToTripModal } from "@/components/trips/AddToTripModal";
 import { SaveFavoriteControl } from "@/components/ui/SaveFavoriteControl";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
@@ -371,6 +372,58 @@ export function AttractionDetailClient({
                 )}
               </div>
             </div>
+
+            {(attraction.history_significance ||
+              attraction.visitor_rules ||
+              attraction.photography_rules ||
+              attraction.safety_guidance ||
+              (attraction.facilities && attraction.facilities.length > 0)) && (
+              <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#102B26]/65 p-5 space-y-3 text-xs">
+                <h3 className="font-semibold text-sm text-[#F5F3EC]">
+                  Heritage, Facilities &amp; Visitor Rules
+                </h3>
+                {attraction.history_significance && (
+                  <p className="text-[#A8B8B0] leading-relaxed">
+                    <strong className="text-[#F5F3EC]">History:</strong> {attraction.history_significance}
+                  </p>
+                )}
+                {attraction.visitor_rules && (
+                  <p className="text-[#A8B8B0]">
+                    <strong className="text-[#F5F3EC]">Visitor Rules:</strong> {attraction.visitor_rules}
+                  </p>
+                )}
+                {attraction.photography_rules && (
+                  <p className="text-[#A8B8B0]">
+                    <strong className="text-[#F5F3EC]">Photography:</strong> {attraction.photography_rules}
+                  </p>
+                )}
+                {attraction.safety_guidance && (
+                  <p className="text-[#A8B8B0]">
+                    <strong className="text-[#F5F3EC]">Safety Guidance:</strong> {attraction.safety_guidance}
+                  </p>
+                )}
+                {attraction.facilities && attraction.facilities.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {attraction.facilities.map((fac) => (
+                      <span
+                        key={fac}
+                        className="rounded-full border border-[#F5F3EC]/15 bg-[#071411]/60 px-2.5 py-0.5 text-[11px] text-[#F5F3EC]"
+                      >
+                        {fac}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <TourismQualityPanel
+              targetType="attraction"
+              targetId={attraction.id}
+              quality={attraction.quality_summary}
+              officialWebsiteUrl={attraction.website_url}
+              sourceName={attraction.source_name}
+            />
           </aside>
         </section>
 

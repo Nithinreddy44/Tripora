@@ -33,6 +33,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
 import { DestinationMap } from "@/components/maps/DestinationMap";
+import { TourismQualityPanel } from "@/components/ui/TourismQualityPanel";
 import { GuideAdSlot } from "@/components/monetization/SponsoredPlacement";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { SaveFavoriteControl } from "@/components/ui/SaveFavoriteControl";
@@ -492,6 +493,75 @@ export function DestinationDetailClient({
                 </p>
               </div>
             </div>
+
+            {(destination.historical_background ||
+              destination.geography_notes ||
+              destination.customs_notes ||
+              destination.safety_advisory ||
+              (destination.events_and_festivals && destination.events_and_festivals.length > 0)) && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {destination.historical_background && (
+                  <div className="rounded-2xl border border-[#102B26]/10 bg-white p-5 space-y-1.5">
+                    <h3 className="font-semibold text-sm text-[#071411]">Historical Background</h3>
+                    <p className="text-xs leading-relaxed text-[#475569]">
+                      {destination.historical_background}
+                    </p>
+                  </div>
+                )}
+                {destination.geography_notes && (
+                  <div className="rounded-2xl border border-[#102B26]/10 bg-white p-5 space-y-1.5">
+                    <h3 className="font-semibold text-sm text-[#071411]">Geography &amp; Setting</h3>
+                    <p className="text-xs leading-relaxed text-[#475569]">
+                      {destination.geography_notes}
+                    </p>
+                  </div>
+                )}
+                {destination.customs_notes && (
+                  <div className="rounded-2xl border border-[#102B26]/10 bg-white p-5 space-y-1.5">
+                    <h3 className="font-semibold text-sm text-[#071411]">Local Customs</h3>
+                    <p className="text-xs leading-relaxed text-[#475569]">
+                      {destination.customs_notes}
+                    </p>
+                  </div>
+                )}
+                {destination.safety_advisory && (
+                  <div className="rounded-2xl border border-[#102B26]/10 bg-white p-5 space-y-1.5">
+                    <h3 className="font-semibold text-sm text-[#071411]">Safety &amp; Visitor Guidance</h3>
+                    <p className="text-xs leading-relaxed text-[#475569]">
+                      {destination.safety_advisory}
+                    </p>
+                  </div>
+                )}
+                {destination.events_and_festivals && destination.events_and_festivals.length > 0 && (
+                  <div className="sm:col-span-2 rounded-2xl border border-[#102B26]/10 bg-white p-5 space-y-2">
+                    <h3 className="font-semibold text-sm text-[#071411]">Events &amp; Festivals</h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {destination.events_and_festivals.map((ev) => (
+                        <div key={ev.name} className="rounded-xl bg-[#F5F3EC] p-3 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <strong className="text-[#071411]">{ev.name}</strong>
+                            {ev.season_or_months && (
+                              <span className="text-[11px] text-[#1D7162]">{ev.season_or_months}</span>
+                            )}
+                          </div>
+                          {ev.description && (
+                            <p className="mt-1 text-[#475569]">{ev.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <TourismQualityPanel
+              targetType="destination"
+              targetId={destination.id}
+              quality={destination.quality_summary}
+              officialWebsiteUrl={destination.official_website_url}
+              sourceName={destination.source_name}
+            />
           </div>
 
           {/* Live Open-Meteo Weather & Seasonal Climate */}

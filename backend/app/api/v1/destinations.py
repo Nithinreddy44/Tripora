@@ -3,14 +3,17 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import AuthContext, require_permissions
+from app.api.deps import AuthContext, get_current_auth, require_permissions
 from app.core.cache import cache_service
 from app.core.database import get_db
+from app.core.rate_limit import rate_limit
 from app.integrations.routing import haversine_km
+from app.models.community import Report
 from app.models.geography import (
     Attraction,
     Country,
@@ -21,8 +24,10 @@ from app.models.geography import (
 )
 from app.schemas.destinations import (
     AttractionOut,
+    DataQualitySummaryOut,
     DestinationCreateIn,
     DestinationDetailOut,
+    DestinationEventOut,
     DestinationPatchIn,
     DestinationSummaryOut,
     ExperienceItemOut,
@@ -31,6 +36,7 @@ from app.schemas.destinations import (
 )
 from app.services.audit import write_audit_log
 from app.services.geo_queries import query_nearby_destinations
+from app.services.tourism_quality import compute_destination_quality
 
 router = APIRouter(prefix="/destinations", tags=["destinations"])
 
@@ -347,6 +353,8 @@ async def list_destination_attractions(
             selectinload(Destination.attractions).selectinload(Attraction.category),
             selectinload(Destination.attractions).selectinload(Attraction.media_asset),
             selectinload(Destination.attractions).selectinload(Attraction.data_source),
+            selectinload(Destination.events),
+            selectinload(Destination.aliases),
         ],
     )
     if not dest:
@@ -478,6 +486,8 @@ async def get_destination_by_slug(slug: str, db: AsyncSession = Depends(get_db))
             .selectinload(Attraction.media_asset)
             .selectinload(MediaAsset.licence),
             selectinload(Destination.attractions).selectinload(Attraction.data_source),
+            selectinload(Destination.events),
+            selectinload(Destination.aliases),
         ],
     )
     if not dest:
@@ -537,6 +547,26 @@ async def get_destination_by_slug(slug: str, db: AsyncSession = Depends(get_db))
         attractions=published_attractions,
         nearby_destinations=[to_destination_summary(o, distance_km=dist) for dist, o in paired_nearby],
         faqs=_safe_json_list(dest.faqs_json),
+        local_name=dest.local_name,
+        aliases=_safe_json_list(dest.aliases_json) + [al.name for al in dest.aliases],
+        historical_background=dest.historical_background or "",
+        geography_notes=dest.geography_notes or "",
+        languages_spoken=_safe_json_list(dest.languages_spoken_json),
+        customs_notes=dest.customs_notes or "",
+        safety_advisory=dest.safety_advisory or "",
+        official_website_url=dest.official_website_url,
+        population_estimate=dest.population_estimate,
+        events_and_festivals=[
+            DestinationEventOut(
+                name=ev.name,
+                season_or_months=ev.season_or_months,
+                description=ev.description,
+                source_url=ev.source_url,
+                verification_status=ev.verification_status,
+            )
+            for ev in dest.events
+        ],
+        quality_summary=DataQualitySummaryOut(**compute_destination_quality(dest)),
     )
     await cache_service.set_json(cache_key, detail_out.model_dump(mode="json"), ttl_seconds=180)
     if dest.slug != slug:
@@ -675,3 +705,35 @@ async def _load_summary(db: AsyncSession, destination_id: uuid.UUID) -> Destinat
         )
     ).scalar_one()
     return to_destination_summary(dest)
+
+
+class TourismIssueReportIn(BaseModel):
+    target_type: str = Field(pattern="^(destination|attraction)$")
+    target_id: uuid.UUID
+    reason: str = Field(min_length=5, max_length=500)
+
+
+@router.post(
+    "/report-issue",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("tourism_issue_report", max_requests=10, window_seconds=300))],
+)
+async def report_tourism_issue(
+    payload: TourismIssueReportIn,
+    auth: AuthContext = Depends(get_current_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow authenticated travelers to report incorrect or outdated destination/attraction details."""
+    text = payload.reason.strip()
+    report = Report(
+        reporter_id=auth.user.id,
+        target_type=payload.target_type,
+        target_id=payload.target_id,
+        reason=text[:160],
+        details=text,
+        status="pending",
+    )
+    db.add(report)
+    await db.commit()
+    await db.refresh(report)
+    return {"id": str(report.id), "status": report.status, "target_type": report.target_type}

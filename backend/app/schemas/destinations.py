@@ -44,6 +44,24 @@ class AttractionOut(BaseModel):
     review_count: int = 0
 
 
+class DataQualitySummaryOut(BaseModel):
+    score: int
+    grade: str
+    editorial_status: str = "draft"
+    verification_status: str = "pending"
+    missing_fields: list[str] = []
+    last_updated_at: str | None = None
+    verified_at: str | None = None
+
+
+class DestinationEventOut(BaseModel):
+    name: str
+    season_or_months: str = ""
+    description: str = ""
+    source_url: str | None = None
+    verification_status: str = "pending"
+
+
 class AttractionDetailOut(AttractionOut):
     country_name: str | None = None
     category_name: str | None = None
@@ -54,6 +72,15 @@ class AttractionDetailOut(AttractionOut):
     gallery: list[MediaGalleryItemOut] = []
     nearby_attractions: list[AttractionOut] = []
     related_attractions: list[AttractionOut] = []
+    subcategory: str | None = None
+    address_text: str | None = None
+    history_significance: str = ""
+    best_season: str | None = None
+    visitor_rules: str = ""
+    photography_rules: str = ""
+    facilities: list[str] = []
+    safety_guidance: str = ""
+    quality_summary: DataQualitySummaryOut | None = None
 
 
 class DestinationSummaryOut(BaseModel):
@@ -119,6 +146,17 @@ class DestinationDetailOut(DestinationSummaryOut):
     attractions: list[AttractionOut] = []
     nearby_destinations: list[DestinationSummaryOut] = []
     faqs: list[dict[str, str]] = []
+    local_name: str | None = None
+    aliases: list[str] = []
+    historical_background: str = ""
+    geography_notes: str = ""
+    languages_spoken: list[str] = []
+    customs_notes: str = ""
+    safety_advisory: str = ""
+    official_website_url: str | None = None
+    population_estimate: int | None = None
+    events_and_festivals: list[DestinationEventOut] = []
+    quality_summary: DataQualitySummaryOut | None = None
 
 
 class ExperienceItemOut(BaseModel):
