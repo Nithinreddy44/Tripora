@@ -7,8 +7,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext, require_permissions
+from app.core.cache import cache_service
 from app.core.database import get_db
 from app.core.rate_limit import rate_limit
+from app.integrations.geocoding import geoapify_adapter
+from app.integrations.knowledge import wikipedia_adapter
 from app.models.geography import (
     Attraction,
     AttractionCategory,
@@ -280,6 +283,136 @@ async def get_india_state_detail(state_slug: str, db: AsyncSession = Depends(get
         ],
         "circuits": matching_circuits,
     }
+
+
+@router.get(
+    "/india/states/{state_slug}/places",
+    dependencies=[Depends(rate_limit("india_state_places", max_requests=60, window_seconds=60))],
+)
+async def discover_india_state_places(
+    state_slug: str,
+    district: str | None = Query(default=None, max_length=120),
+    db: AsyncSession = Depends(get_db),
+):
+    """Discover real tourist place locations in an Indian state or district using Wikipedia GeoSearch / Geoapify."""
+    india = await _get_india_country(db)
+    state_reg = (
+        await db.execute(
+            select(Region).where(
+                Region.country_id == india.id,
+                Region.slug == state_slug,
+                Region.region_type.in_(["state", "union_territory"]),
+            )
+        )
+    ).scalar_one_or_none()
+    if not state_reg:
+        raise HTTPException(status_code=404, detail="Indian state or union territory not found")
+
+    cleaned_district = (district or "").strip() or None
+    cache_key = f"india_state_places:{state_slug}:{(cleaned_district or 'all').lower()}"
+    cached = await cache_service.get_json(cache_key)
+    if cached:
+        return cached
+
+    districts = (
+        await db.execute(
+            select(Region)
+            .where(Region.parent_region_id == state_reg.id, Region.region_type == "district")
+            .order_by(Region.name.asc())
+        )
+    ).scalars().all()
+
+    hub_names: list[str] = []
+    if cleaned_district:
+        hub_names = [cleaned_district]
+    else:
+        hub_names = [d.name for d in districts[:3]]
+        if not hub_names and state_reg.capital:
+            hub_names = [state_reg.capital.split("/")[0].strip()]
+
+    places: list[dict] = []
+    seen_names: set[str] = set()
+    center_lat = state_reg.latitude or 20.5937
+    center_lon = state_reg.longitude or 78.9629
+    center_resolved = False
+
+    for hub in hub_names:
+        summary = await wikipedia_adapter.fetch_summary(db, f"{hub}, {state_reg.name}, India")
+        if not summary or summary.latitude is None or summary.longitude is None:
+            summary = await wikipedia_adapter.fetch_summary(db, f"{hub}, India")
+        lat = summary.latitude if summary and summary.latitude is not None else None
+        lon = summary.longitude if summary and summary.longitude is not None else None
+        if lat is None or lon is None:
+            geo = await geoapify_adapter.geocode(db, f"{hub}, {state_reg.name}, India", limit=1)
+            if geo:
+                lat, lon = geo[0].latitude, geo[0].longitude
+        if lat is None or lon is None:
+            continue
+
+        if not center_resolved:
+            center_lat, center_lon = lat, lon
+            center_resolved = True
+
+        candidates = await geoapify_adapter.search_places(
+            db,
+            latitude=lat,
+            longitude=lon,
+            radius_meters=10000,
+            limit=8 if not cleaned_district else 12,
+        )
+        for c in candidates:
+            norm = c.name.strip().lower()
+            if not norm or norm in seen_names:
+                continue
+            seen_names.add(norm)
+            places.append(
+                {
+                    "name": c.name,
+                    "category_slug": c.category_slug,
+                    "latitude": c.latitude,
+                    "longitude": c.longitude,
+                    "description": c.description or f"Tourist landmark in {hub}, {state_reg.name}.",
+                    "provider": c.provider,
+                    "source_url": c.source_url,
+                    "district": hub,
+                }
+            )
+
+    if not places and state_reg.latitude is not None and state_reg.longitude is not None:
+        fallback = await geoapify_adapter.search_places(
+            db,
+            latitude=state_reg.latitude,
+            longitude=state_reg.longitude,
+            radius_meters=10000,
+            limit=12,
+        )
+        for c in fallback:
+            norm = c.name.strip().lower()
+            if not norm or norm in seen_names:
+                continue
+            seen_names.add(norm)
+            places.append(
+                {
+                    "name": c.name,
+                    "category_slug": c.category_slug,
+                    "latitude": c.latitude,
+                    "longitude": c.longitude,
+                    "description": c.description or f"Landmark in {state_reg.name}.",
+                    "provider": c.provider,
+                    "source_url": c.source_url,
+                    "district": state_reg.capital or state_reg.name,
+                }
+            )
+
+    payload = {
+        "state_slug": state_slug,
+        "district": cleaned_district,
+        "center": {"latitude": center_lat, "longitude": center_lon},
+        "places": places,
+    }
+    if places:
+        await cache_service.set_json(cache_key, payload, ttl_seconds=3600)
+    return payload
 
 
 @router.get(
