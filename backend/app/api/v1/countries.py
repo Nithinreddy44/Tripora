@@ -5,10 +5,87 @@ from sqlalchemy.orm import selectinload
 
 from app.api.v1.destinations import to_destination_summary
 from app.core.database import get_db
-from app.models.geography import Country, Destination, DestinationImage
+from app.models.geography import Attraction, Country, Destination, DestinationImage, Region
 from app.schemas.destinations import CountryDetailOut, CountryRegionOut, CountrySummaryOut
 
 router = APIRouter(prefix="/countries", tags=["countries"])
+
+PRIORITY_STAGE_2_ISO = {
+    "NPL", "BTN", "LKA", "THA", "SGP", "MYS", "IDN", "ARE",
+    "GBR", "FRA", "ITA", "CHE", "JPN", "KOR", "AUS", "USA",
+}
+
+
+@router.get("/rollout-roadmap")
+async def get_global_rollout_roadmap(db: AsyncSession = Depends(get_db)):
+    """Return measured destination & attraction coverage across India-first and global rollout stages."""
+    countries = (await db.execute(select(Country).order_by(Country.name.asc()))).scalars().all()
+    dest_counts = dict(
+        (
+            await db.execute(
+                select(Destination.country_id, func.count(Destination.id))
+                .where(Destination.deleted_at.is_(None), Destination.is_published.is_(True))
+                .group_by(Destination.country_id)
+            )
+        ).all()
+    )
+    attr_counts = dict(
+        (
+            await db.execute(
+                select(Destination.country_id, func.count(Attraction.id))
+                .join(Attraction, Attraction.destination_id == Destination.id)
+                .where(
+                    Destination.deleted_at.is_(None),
+                    Attraction.deleted_at.is_(None),
+                    Attraction.is_published.is_(True),
+                )
+                .group_by(Destination.country_id)
+            )
+        ).all()
+    )
+    india_regions = 0
+    for c in countries:
+        if c.iso_code == "IND":
+            india_regions = (
+                await db.execute(
+                    select(func.count(Region.id)).where(
+                        Region.country_id == c.id,
+                        Region.region_type.in_(["state", "union_territory"]),
+                    )
+                )
+            ).scalar_one()
+
+    items = []
+    for c in countries:
+        stage = (
+            "phase_a_india_primary"
+            if c.iso_code == "IND"
+            else (
+                "phase_b_international_priority"
+                if c.iso_code in PRIORITY_STAGE_2_ISO
+                else "phase_c_global_expansion"
+            )
+        )
+        items.append(
+            {
+                "iso_code": c.iso_code,
+                "iso2": c.iso2,
+                "name": c.name,
+                "continent": c.continent,
+                "default_currency": c.default_currency,
+                "default_language": c.default_language,
+                "timezone_hint": c.timezone_hint,
+                "rollout_stage": stage,
+                "published_destinations": int(dest_counts.get(c.id, 0)),
+                "published_attractions": int(attr_counts.get(c.id, 0)),
+            }
+        )
+    return {
+        "strategy": "India-first with configurable global expansion",
+        "india_states_and_uts_indexed": int(india_regions),
+        "countries_indexed": len(items),
+        "items": items,
+    }
 
 
 @router.get("", response_model=list[CountrySummaryOut])

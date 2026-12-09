@@ -82,3 +82,15 @@ async def test_report_tourism_issue_and_admin_workflow_protection(client: AsyncC
 
     q_res = await client.get("/api/v1/admin/tourism-quality")
     assert q_res.status_code == 401
+
+
+async def test_global_country_rollout_roadmap(client: AsyncClient):
+    res = await client.get("/api/v1/countries/rollout-roadmap")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["india_states_and_uts_indexed"] == 36
+    assert body["countries_indexed"] >= 1
+    india_items = [item for item in body["items"] if item["iso_code"] == "IND"]
+    assert len(india_items) == 1
+    assert india_items[0]["rollout_stage"] == "phase_a_india_primary"
+    assert india_items[0]["default_currency"] == "INR"

@@ -56,6 +56,27 @@ export default function AdminDestinationsPage() {
   });
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
+  const { data: qualitySummary } = useQuery({
+    queryKey: ["admin-tourism-quality"],
+    queryFn: () =>
+      api.get<{
+        destinations: {
+          total: number;
+          published: number;
+          verified: number;
+          average_quality_score: number;
+        };
+        attractions: {
+          total: number;
+          published: number;
+          verified: number;
+          average_quality_score: number;
+        };
+        india_states_and_uts_indexed: number;
+        open_correction_reports: number;
+      }>("/admin/tourism-quality"),
+  });
+
   const { data } = useQuery({
     queryKey: ["admin-destinations"],
     queryFn: () =>
@@ -160,6 +181,40 @@ export default function AdminDestinationsPage() {
       title="Destination Management"
       subtitle="Verify, publish, import from external APIs, and organize global destination profiles."
     >
+      {qualitySummary && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-xs text-slate-500">India States &amp; UTs Indexed</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {qualitySummary.india_states_and_uts_indexed} / 36
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-xs text-slate-500">Destinations (Published / Verified)</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {qualitySummary.destinations.published} / {qualitySummary.destinations.verified}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Avg quality {qualitySummary.destinations.average_quality_score}/100
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-xs text-slate-500">Attractions (Published / Verified)</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {qualitySummary.attractions.published} / {qualitySummary.attractions.verified}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Avg quality {qualitySummary.attractions.average_quality_score}/100
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-xs text-slate-500">Open Correction Reports</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {qualitySummary.open_correction_reports}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input
           type="search"

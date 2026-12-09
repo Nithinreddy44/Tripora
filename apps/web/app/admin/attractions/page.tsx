@@ -5,7 +5,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { DestinationMap } from "@/components/maps/DestinationMap";
-import type { AttractionSummary, DestinationSummary as DestSum } from "@tripora/shared-types";
+import type {
+  AttractionSummary,
+  DataQualitySummary,
+  DestinationSummary as DestSum,
+} from "@tripora/shared-types";
 
 export default function AdminAttractionsPage() {
   const queryClient = useQueryClient();
@@ -20,7 +24,11 @@ export default function AdminAttractionsPage() {
 
   const { data: attrData } = useQuery({
     queryKey: ["admin-attractions"],
-    queryFn: () => api.get<{ attractions: AttractionSummary[] }>("/admin/attractions"),
+    queryFn: () =>
+      api.get<{
+        attractions: AttractionSummary[];
+        quality_by_id?: Record<string, DataQualitySummary>;
+      }>("/admin/attractions"),
   });
 
   const { data: destData } = useQuery({
@@ -30,6 +38,14 @@ export default function AdminAttractionsPage() {
 
   const attractions = attrData?.attractions ?? [];
   const destinations = destData?.destinations ?? [];
+
+  const updateAttractionWorkflow = async (
+    id: string,
+    editorial_status: "published" | "verified" | "needs_update"
+  ) => {
+    await api.patch(`/admin/attractions/${id}/workflow`, { editorial_status });
+    queryClient.invalidateQueries({ queryKey: ["admin-attractions"] });
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,23 +183,53 @@ export default function AdminAttractionsPage() {
               <th scope="col" className="px-4 py-3">Category</th>
               <th scope="col" className="px-4 py-3">Coordinates</th>
               <th scope="col" className="px-4 py-3">Status</th>
+              <th scope="col" className="px-4 py-3">Quality</th>
+              <th scope="col" className="px-4 py-3">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {attractions.map((a) => (
-              <tr key={a.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-medium text-slate-900">{a.name}</td>
-                <td className="px-4 py-3 capitalize text-slate-600">{a.category}</td>
-                <td className="px-4 py-3 text-xs text-slate-500">
-                  {a.latitude.toFixed(4)}, {a.longitude.toFixed(4)}
-                </td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                    {a.verification_status}
-                  </span>
-                </td>
-              </tr>
-            ))}
+            {attractions.map((a) => {
+              const q = attrData?.quality_by_id?.[a.id];
+              return (
+                <tr key={a.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-3 font-medium text-slate-900">{a.name}</td>
+                  <td className="px-4 py-3 capitalize text-slate-600">{a.category}</td>
+                  <td className="px-4 py-3 text-xs text-slate-500">
+                    {a.latitude.toFixed(4)}, {a.longitude.toFixed(4)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        a.verification_status === "verified"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {q?.editorial_status || a.verification_status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-medium text-slate-700">
+                    {q ? `${q.score}/100 (${q.grade})` : "—"}
+                  </td>
+                  <td className="px-4 py-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateAttractionWorkflow(a.id, "published")}
+                      className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white"
+                    >
+                      Verify &amp; Publish
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateAttractionWorkflow(a.id, "needs_update")}
+                      className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800"
+                    >
+                      Needs Update
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
