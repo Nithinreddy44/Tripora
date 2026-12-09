@@ -16,6 +16,9 @@
 
 :root {
   color-scheme: dark;
+  --font-plus-jakarta: "Plus Jakarta Sans";
+  --font-inter: "Inter";
+  --font-cormorant: "Cormorant Garamond";
   --bg-deep: #071411;
   --bg-forest: #102B26;
   --accent-emerald: #1D7162;
