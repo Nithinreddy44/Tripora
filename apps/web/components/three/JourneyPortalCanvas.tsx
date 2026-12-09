@@ -303,11 +303,11 @@ function GlobeScene({
 
   useEffect(() => {
     const distanceMap = {
-      earth: 8.6,
-      continent: 7.2,
-      country: 6.1,
-      region: 5.3,
-      destination: 4.7,
+      earth: 8.2,
+      continent: 6.4,
+      country: 5.0,
+      region: 4.1,
+      destination: 3.35,
     } as const;
     const dist = distanceMap[zoomLevel] ?? 8.2;
     const found = destinations.find((d) => d.slug === selectedSlug);
@@ -360,10 +360,17 @@ function GlobeScene({
         0.04
       );
     }
-    if (targetCamPos.current && !paused) {
-      camera.position.lerp(targetCamPos.current, 0.055);
+    if (earthGroupRef.current && selectedSlug) {
+      earthGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+        earthGroupRef.current.rotation.y % (Math.PI * 2),
+        0,
+        0.08
+      );
+    }
+    if (targetCamPos.current) {
+      camera.position.lerp(targetCamPos.current, 0.08);
       camera.lookAt(0, 0, 0);
-      if (camera.position.distanceTo(targetCamPos.current) < 0.08) {
+      if (camera.position.distanceTo(targetCamPos.current) < 0.06) {
         targetCamPos.current = null;
       }
     }
@@ -466,12 +473,18 @@ function GlobeScene({
 
       <OrbitControls
         enableZoom
-        minDistance={4.3}
-        maxDistance={10.5}
+        enableDamping
+        dampingFactor={0.07}
+        zoomSpeed={0.85}
+        minDistance={2.85}
+        maxDistance={11.0}
         enablePan={false}
         rotateSpeed={0.5}
         minPolarAngle={Math.PI * 0.18}
         maxPolarAngle={Math.PI * 0.82}
+        onStart={() => {
+          targetCamPos.current = null;
+        }}
       />
     </>
   );
