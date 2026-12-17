@@ -182,7 +182,7 @@ export function AttractionDetailClient({
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[#071411] via-[#071411]/65 to-[#071411]/25"
         />
-        <div className="relative mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="tripora-hero-overlay relative mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-[#A8B8B0]">
             <Link href="/" className="hover:text-[#F5F3EC]">
               Home

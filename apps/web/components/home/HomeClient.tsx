@@ -426,7 +426,7 @@ export function HomeClient({
                 className="absolute inset-0 bg-gradient-to-t from-[#071411] via-[#071411]/65 to-[#071411]/20"
               />
 
-              <div className="relative z-10 w-full p-6 sm:p-10 lg:p-12 grid gap-8 lg:grid-cols-12 items-end">
+              <div className="tripora-hero-overlay relative z-10 w-full p-6 sm:p-10 lg:p-12 grid gap-8 lg:grid-cols-12 items-end">
                 <div className="lg:col-span-7 space-y-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E9B86A]">
                     Featured Destination · {spotlightDest.region_name || spotlightDest.country_name}, {spotlightDest.country_name}
