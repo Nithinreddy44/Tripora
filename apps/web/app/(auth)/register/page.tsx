@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { Button } from "@/components/ui/Button";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -118,6 +119,8 @@ export default function RegisterPage() {
                 Create Account
               </Button>
             </form>
+
+            <GoogleAuthButton nextPath="/dashboard" />
 
             <p className="mt-6 border-t border-[#F5F3EC]/10 pt-4 text-center text-xs text-[#A8B8B0]">
               Already have an account?{" "}

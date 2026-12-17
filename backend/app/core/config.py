@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     CSRF_SECRET: str = "dev-only-csrf-secret-change-in-production"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
+    GOOGLE_OAUTH_CLIENT_ID: str = ""
+    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
+    GOOGLE_OAUTH_REDIRECT_URI: str = ""
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./tripora_dev.db"
     MONGODB_URI: str = ""

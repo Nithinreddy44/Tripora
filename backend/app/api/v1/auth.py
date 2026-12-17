@@ -1,8 +1,13 @@
+import hashlib
+import hmac
 import json
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
+import httpx
 import pyotp
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -547,3 +552,227 @@ async def reset_password(
     )
     await db.commit()
     return {"ok": True, "message": "Password has been reset successfully."}
+
+
+def _sanitize_next_path(next_path: str | None) -> str:
+    if not next_path or not next_path.startswith("/") or next_path.startswith("//"):
+        return "/dashboard"
+    return next_path
+
+
+def _google_redirect_uri(request: Request) -> str:
+    settings = get_settings()
+    if (settings.GOOGLE_OAUTH_REDIRECT_URI or "").strip():
+        return settings.GOOGLE_OAUTH_REDIRECT_URI.strip()
+    return f"{settings.APP_URL.rstrip('/')}/api/v1/auth/google/callback"
+
+
+def _sign_oauth_state(raw_state: str, next_path: str) -> str:
+    settings = get_settings()
+    payload = f"{raw_state}|{next_path}"
+    sig = hmac.new(settings.CSRF_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}|{sig}"
+
+
+def _verify_oauth_state(cookie_val: str | None, state_param: str) -> str | None:
+    if not cookie_val or not state_param:
+        return None
+    parts = cookie_val.split("|", 2)
+    if len(parts) != 3:
+        return None
+    raw_state, next_path, sig = parts
+    if not hmac.compare_digest(raw_state, state_param):
+        return None
+    settings = get_settings()
+    expected = hmac.new(
+        settings.CSRF_SECRET.encode(), f"{raw_state}|{next_path}".encode(), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    return _sanitize_next_path(next_path)
+
+
+@router.get("/google/status")
+async def google_oauth_status():
+    settings = get_settings()
+    enabled = bool(
+        (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+        and (settings.GOOGLE_OAUTH_CLIENT_SECRET or "").strip()
+    )
+    return {"enabled": enabled}
+
+
+@router.get(
+    "/google/login",
+    dependencies=[Depends(rate_limit("auth_google_login", max_requests=30, window_seconds=60))],
+)
+async def google_oauth_login(
+    request: Request,
+    next: str = Query(default="/dashboard", max_length=200),
+):
+    settings = get_settings()
+    client_id = (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+    client_secret = (settings.GOOGLE_OAUTH_CLIENT_SECRET or "").strip()
+    safe_next = _sanitize_next_path(next)
+    if not client_id or not client_secret:
+        return RedirectResponse(
+            url=f"{settings.APP_URL.rstrip('/')}/login?error=google_not_configured",
+            status_code=302,
+        )
+
+    raw_state = generate_opaque_token(24)
+    params = urlencode(
+        {
+            "client_id": client_id,
+            "redirect_uri": _google_redirect_uri(request),
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": raw_state,
+            "prompt": "select_account",
+        }
+    )
+    resp = RedirectResponse(
+        url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}",
+        status_code=302,
+    )
+    resp.set_cookie(
+        key="tripora_oauth_state",
+        value=_sign_oauth_state(raw_state, safe_next),
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        max_age=600,
+        path="/",
+    )
+    return resp
+
+
+@router.get(
+    "/google/callback",
+    dependencies=[Depends(rate_limit("auth_google_callback", max_requests=30, window_seconds=60))],
+)
+async def google_oauth_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    oauth_cookie: str | None = Cookie(default=None, alias="tripora_oauth_state"),
+    db: AsyncSession = Depends(get_db),
+):
+    settings = get_settings()
+    login_base = f"{settings.APP_URL.rstrip('/')}/login"
+
+    if error or not code or not state:
+        return RedirectResponse(url=f"{login_base}?error=google_cancelled", status_code=302)
+
+    safe_next = _verify_oauth_state(oauth_cookie, state)
+    if not safe_next:
+        return RedirectResponse(url=f"{login_base}?error=google_invalid_state", status_code=302)
+
+    client_id = (settings.GOOGLE_OAUTH_CLIENT_ID or "").strip()
+    client_secret = (settings.GOOGLE_OAUTH_CLIENT_SECRET or "").strip()
+    if not client_id or not client_secret:
+        return RedirectResponse(url=f"{login_base}?error=google_not_configured", status_code=302)
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            token_res = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "redirect_uri": _google_redirect_uri(request),
+                    "grant_type": "authorization_code",
+                },
+            )
+            if token_res.status_code != 200:
+                return RedirectResponse(url=f"{login_base}?error=google_token_failed", status_code=302)
+            google_access = token_res.json().get("access_token")
+            if not google_access:
+                return RedirectResponse(url=f"{login_base}?error=google_token_failed", status_code=302)
+
+            userinfo_res = await client.get(
+                "https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"Authorization": f"Bearer {google_access}"},
+            )
+            if userinfo_res.status_code != 200:
+                return RedirectResponse(url=f"{login_base}?error=google_profile_failed", status_code=302)
+            profile_data = userinfo_res.json()
+    except httpx.HTTPError:
+        return RedirectResponse(url=f"{login_base}?error=google_network_error", status_code=302)
+
+    email = (profile_data.get("email") or "").strip().lower()
+    email_verified = bool(profile_data.get("email_verified"))
+    if not email or not email_verified:
+        return RedirectResponse(url=f"{login_base}?error=google_unverified_email", status_code=302)
+
+    full_name = (profile_data.get("name") or email.split("@")[0]).strip()[:120]
+    avatar_url = (profile_data.get("picture") or "").strip()[:500] or None
+
+    stmt = (
+        select(User)
+        .where(User.email == email, User.deleted_at.is_(None))
+        .options(
+            selectinload(User.profile),
+            selectinload(User.preferences),
+            selectinload(User.user_roles)
+            .selectinload(UserRole.role)
+            .selectinload(Role.role_permissions)
+            .selectinload(RolePermission.permission),
+        )
+    )
+    user = (await db.execute(stmt)).scalar_one_or_none()
+
+    if user is None:
+        user = User(
+            email=email,
+            password_hash=hash_password(generate_opaque_token(32)),
+            is_active=True,
+            is_verified=True,
+        )
+        db.add(user)
+        await db.flush()
+        db.add(UserProfile(user_id=user.id, full_name=full_name, avatar_url=avatar_url))
+        db.add(UserPreference(user_id=user.id, preferred_currency="INR"))
+        traveler_role = (await db.execute(select(Role).where(Role.name == "traveler"))).scalar_one_or_none()
+        if traveler_role:
+            db.add(UserRole(user_id=user.id, role_id=traveler_role.id))
+        await db.flush()
+        user = (await db.execute(stmt)).scalar_one()
+    else:
+        if not user.is_active or user.is_suspended:
+            return RedirectResponse(url=f"{login_base}?error=account_suspended", status_code=302)
+        if not user.is_verified:
+            user.is_verified = True
+        if user.profile and not user.profile.avatar_url and avatar_url:
+            user.profile.avatar_url = avatar_url
+
+    roles = sorted({ur.role.name for ur in user.user_roles})
+    permissions = sorted(
+        {rp.permission.code for ur in user.user_roles for rp in ur.role.role_permissions}
+    )
+
+    refresh_raw = generate_opaque_token(32)
+    csrf_token = generate_opaque_token(16)
+    user.last_login_at = datetime.now(timezone.utc)
+    db.add(
+        UserSession(
+            user_id=user.id,
+            refresh_token_hash=hash_token(refresh_raw),
+            user_agent=request.headers.get("user-agent"),
+            ip_address=request.client.host if request.client else None,
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        )
+    )
+    await write_audit_log(
+        db, user.id, "auth.google_login", "user", str(user.id),
+        ip_address=request.client.host if request.client else None,
+    )
+    await db.commit()
+
+    access_token = create_access_token(str(user.id), roles, permissions)
+    redirect = RedirectResponse(url=f"{settings.APP_URL.rstrip('/')}{safe_next}", status_code=302)
+    _set_auth_cookies(redirect, access_token, refresh_raw, csrf_token)
+    redirect.delete_cookie("tripora_oauth_state", path="/")
+    return redirect

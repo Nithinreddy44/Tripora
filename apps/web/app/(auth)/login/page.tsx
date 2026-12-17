@@ -11,13 +11,17 @@ import { useAuth } from "@/lib/auth-context";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { Button } from "@/components/ui/Button";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/dashboard";
+  const oauthError = searchParams.get("error");
   const { login } = useAuth();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(() =>
+    oauthError ? `Google sign-in could not complete (${oauthError.replace(/_/g, " ")}).` : null
+  );
   const [showTotp, setShowTotp] = useState(false);
 
   const {
@@ -128,6 +132,8 @@ function LoginFormContent() {
             Sign In
           </Button>
         </form>
+
+        <GoogleAuthButton nextPath={nextPath} />
 
         <div className="mt-6 flex items-center justify-between border-t border-[#F5F3EC]/10 pt-4 text-xs text-[#A8B8B0]">
           <span>
