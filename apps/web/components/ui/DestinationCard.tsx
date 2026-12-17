@@ -43,7 +43,7 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[#071411]/90 via-transparent to-transparent"
         />
-        <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2">
+        <div className="tripora-hero-overlay absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#E9B86A]">
               {destination.country_name}

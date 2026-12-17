@@ -34,7 +34,7 @@ export function ExperienceCard({
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[#071411]/90 via-transparent to-transparent"
         />
-        <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2">
+        <div className="tripora-hero-overlay absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E9B86A]">
             {location}
           </span>

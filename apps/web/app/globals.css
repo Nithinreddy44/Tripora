@@ -245,11 +245,17 @@ html[data-theme="light"] .bg-\[\#050f0c\] {
 }
 
 html[data-theme="light"] .bg-\[\#0b1f1a\],
+html[data-theme="light"] .bg-\[\#0b1f1a\]\/95,
+html[data-theme="light"] .bg-\[\#0b1f1a\]\/90,
 html[data-theme="light"] .bg-\[\#0b1f1a\]\/80,
+html[data-theme="light"] .bg-\[\#0b1f1a\]\/70,
 html[data-theme="light"] .bg-\[\#0b1c18\],
+html[data-theme="light"] .bg-\[\#0b1c18\]\/95,
+html[data-theme="light"] .bg-\[\#0b1c18\]\/90,
 html[data-theme="light"] .bg-\[\#0b1c18\]\/80,
 html[data-theme="light"] .bg-\[\#0c1e1a\],
 html[data-theme="light"] .bg-\[\#102B26\],
+html[data-theme="light"] .bg-\[\#102B26\]\/95,
 html[data-theme="light"] .bg-\[\#102B26\]\/90,
 html[data-theme="light"] .bg-\[\#102B26\]\/85,
 html[data-theme="light"] .bg-\[\#102B26\]\/80,
