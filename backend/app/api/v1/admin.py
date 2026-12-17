@@ -1176,3 +1176,58 @@ async def admin_confirm_provider_booking(
     )
     await db.commit()
     return {"order": serialize_order(order)}
+
+
+@router.get("/mongodb/status")
+async def admin_mongodb_status(
+    auth: AuthContext = Depends(require_permissions("admin:settings:read")),
+):
+    from app.core.mongodb import get_mongo_db, ping_mongo
+
+    health = await ping_mongo()
+    collections: list[str] = []
+    if health["status"] == "connected":
+        mdb = get_mongo_db()
+        if mdb is not None:
+            collections = sorted(await mdb.list_collection_names())
+    return {**health, "collections": collections}
+
+
+@router.post("/mongodb/init-schema")
+async def admin_mongodb_init_schema(
+    auth: AuthContext = Depends(require_permissions("admin:settings:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.core.mongodb import get_mongo_db
+    from app.services.mongo_schema import ensure_mongo_indexes_and_validators
+
+    mdb = get_mongo_db()
+    if mdb is None:
+        raise HTTPException(
+            status_code=503,
+            detail="MONGODB_URI is not configured in the backend environment.",
+        )
+    result = await ensure_mongo_indexes_and_validators(mdb)
+    await write_audit_log(db, auth.user.id, "mongodb.schema_initialized", "mongodb", mdb.name, result)
+    await db.commit()
+    return result
+
+
+@router.post("/mongodb/sync-from-sql")
+async def admin_mongodb_sync_from_sql(
+    auth: AuthContext = Depends(require_permissions("admin:settings:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.core.mongodb import get_mongo_db
+    from app.services.mongo_schema import sync_sql_to_mongo
+
+    mdb = get_mongo_db()
+    if mdb is None:
+        raise HTTPException(
+            status_code=503,
+            detail="MONGODB_URI is not configured in the backend environment.",
+        )
+    counts = await sync_sql_to_mongo(db, mdb)
+    await write_audit_log(db, auth.user.id, "mongodb.sql_synced", "mongodb", mdb.name, counts)
+    await db.commit()
+    return {"database": mdb.name, "synced": counts}

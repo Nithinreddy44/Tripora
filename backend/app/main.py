@@ -10,6 +10,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal, Base, engine
 from app.core.logging import configure_logging
+from app.core.mongodb import close_mongo
 from app.services.seed import ensure_seed_data
 
 settings = get_settings()
@@ -25,6 +26,7 @@ async def lifespan(_: FastAPI):
         await ensure_seed_data(db)
     logger.info("tripora_api_started", env=settings.APP_ENV)
     yield
+    await close_mongo()
     await engine.dispose()
 
 

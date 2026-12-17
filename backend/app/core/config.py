@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     COOKIE_SAMESITE: str = "lax"
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./tripora_dev.db"
+    MONGODB_URI: str = ""
+    MONGODB_DATABASE: str = "tripora"
     REDIS_URL: str = ""
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
