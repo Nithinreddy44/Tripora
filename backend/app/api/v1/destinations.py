@@ -669,6 +669,9 @@ async def update_destination(
     )
     await db.commit()
     await cache_service.delete(f"destination:detail:{dest.slug}")
+    from app.services.mongo_sync import sync_destination_transit_to_mongo
+
+    await sync_destination_transit_to_mongo(dest)
     return await _load_summary(db, dest.id)
 
 

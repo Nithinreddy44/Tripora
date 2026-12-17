@@ -371,6 +371,22 @@ async def run_unified_travel_search(
         await db.refresh(rec)
         search_id = rec.id
 
+    from app.services.mongo_sync import sync_travel_search_to_mongo
+
+    await sync_travel_search_to_mongo(
+        destination_slug=dest.slug,
+        destination_name=dest.name,
+        origin_query=payload.origin_query,
+        departure_date=payload.departure_date,
+        return_date=payload.return_date,
+        currency=cur,
+        stays=stays_res.items if stays_res else [],
+        outbound_trains=outbound_trains,
+        return_trains=return_trains,
+        outbound_buses=outbound_buses,
+        return_buses=return_buses,
+    )
+
     return UnifiedTravelSearchResponse(
         search_id=search_id,
         origin_query=payload.origin_query,

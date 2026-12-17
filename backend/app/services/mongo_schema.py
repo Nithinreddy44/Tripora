@@ -190,6 +190,17 @@ async def ensure_mongo_indexes_and_validators(db: AsyncDatabase) -> dict[str, An
         "reviews": [IndexModel([("target_type", ASCENDING), ("target_id", ASCENDING)])],
         "reports": [IndexModel([("status", ASCENDING), ("created_at", DESCENDING)])],
         "audit_logs": [IndexModel([("created_at", DESCENDING)])],
+        "transport_connections": [
+            IndexModel(
+                [("destination_slug", ASCENDING), ("mode", ASCENDING), ("hub_name", ASCENDING)],
+                unique=True,
+            ),
+            IndexModel([("travel_date", ASCENDING)]),
+        ],
+        "accommodation": [
+            IndexModel([("destination_slug", ASCENDING), ("name", ASCENDING)], unique=True),
+            IndexModel([("check_in_date", ASCENDING)]),
+        ],
     }
 
     indexes_created = 0
@@ -227,6 +238,8 @@ async def sync_sql_to_mongo(sql_db: AsyncSession, mongo_db: AsyncDatabase) -> di
         "destinations": 0,
         "attractions": 0,
         "tourism_circuits": 0,
+        "transport_connections": 0,
+        "accommodation": 0,
     }
 
     countries = (await sql_db.execute(select(Country))).scalars().all()
@@ -366,6 +379,71 @@ async def sync_sql_to_mongo(sql_db: AsyncSession, mongo_db: AsyncDatabase) -> di
             upsert=True,
         )
         synced["destinations"] += 1
+
+        # Sync original train, bus, and flight routes from transit_modes_json
+        try:
+            transit = json.loads(d.transit_modes_json or "{}")
+        except Exception:
+            transit = {}
+        if isinstance(transit, dict):
+            for mode_key in ("trains", "buses", "flights"):
+                items = transit.get(mode_key) or []
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    hub_name = str(item.get("hub_name") or "").strip()
+                    if not hub_name:
+                        continue
+                    await mongo_db["transport_connections"].update_one(
+                        {
+                            "destination_slug": d.slug,
+                            "mode": str(item.get("mode") or mode_key[:-1]).lower(),
+                            "hub_name": hub_name,
+                        },
+                        {
+                            "$set": {
+                                "destination_slug": d.slug,
+                                "destination_name": d.name,
+                                "country_code": c.iso_code if c else "IND",
+                                "mode": str(item.get("mode") or mode_key[:-1]).lower(),
+                                "hub_name": hub_name,
+                                "hub_code": item.get("hub_code"),
+                                "summary": item.get("summary") or "",
+                                "estimated_transfer": item.get("estimated_transfer"),
+                                "local_notes": transit.get("local_notes"),
+                                "source_type": "curated_transit",
+                                "location": build_geojson_point(d.latitude, d.longitude),
+                                "updated_at": d.updated_at or now,
+                            }
+                        },
+                        upsert=True,
+                    )
+                    synced["transport_connections"] += 1
+
+            # Seed destination-level accommodation discovery metadata
+            await mongo_db["accommodation"].update_one(
+                {"destination_slug": d.slug, "name": f"{d.name} Stays & Hospitality Guide"},
+                {
+                    "$set": {
+                        "destination_slug": d.slug,
+                        "destination_name": d.name,
+                        "country_code": c.iso_code if c else "IND",
+                        "name": f"{d.name} Stays & Hospitality Guide",
+                        "category": "destination_guide",
+                        "estimated_daily_budget_usd": float(d.estimated_daily_budget_usd)
+                        if d.estimated_daily_budget_usd is not None
+                        else None,
+                        "default_currency": d.default_currency,
+                        "best_season": d.best_season,
+                        "location": build_geojson_point(d.latitude, d.longitude),
+                        "updated_at": d.updated_at or now,
+                    }
+                },
+                upsert=True,
+            )
+            synced["accommodation"] += 1
 
     attrs = (
         await sql_db.execute(select(Attraction).where(Attraction.deleted_at.is_(None)))

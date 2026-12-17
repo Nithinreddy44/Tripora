@@ -353,6 +353,9 @@ async def admin_update_destination_workflow(
     )
     await db.commit()
     await cache_service.delete(f"destination:detail:{dest.slug}")
+    from app.services.mongo_sync import sync_destination_transit_to_mongo
+
+    await sync_destination_transit_to_mongo(dest)
     return {"id": str(dest.id), "editorial_status": dest.editorial_status, "quality": q}
 
 
