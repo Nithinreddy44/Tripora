@@ -31,7 +31,7 @@ export function toggleCompareItem(item: NormalizedTravelService): NormalizedTrav
 
 export function ComparisonPanel() {
   const [items, setItems] = useState<NormalizedTravelService[]>([]);
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [lowestNote, setLowestNote] = useState<string | null>(null);
   const [lowestId, setLowestId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

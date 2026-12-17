@@ -26,7 +26,7 @@ function ActivitiesContent() {
   const [destSlug, setDestSlug] = useState(params.get("destination") || "rameswaram-india");
   const [q, setQ] = useState("");
   const [familyOnly, setFamilyOnly] = useState(false);
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ServiceSearchResponse | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);

@@ -27,7 +27,7 @@ export default function BookingsPage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 

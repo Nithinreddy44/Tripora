@@ -192,9 +192,27 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
   };
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrencyState] = useState("INR");
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
-  const [rates, setRates] = useState<Record<string, number>>({ USD: 1 });
+  const [rates, setRates] = useState<Record<string, number>>({ USD: 1, INR: 84 });
+
+  useEffect(() => {
+    try {
+      const savedCurrency = localStorage.getItem("tripora_currency");
+      if (savedCurrency) setCurrencyState(savedCurrency);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const setCurrency = (next: string) => {
+    setCurrencyState(next);
+    try {
+      localStorage.setItem("tripora_currency", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     if (currency === "USD") return;
@@ -204,7 +222,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
         if (res?.rates) setRates(res.rates);
       })
       .catch(() => {
-        // fallback cleanly to USD=1 if offline
+        // fallback cleanly to initial rates if offline
       });
   }, [currency]);
 
@@ -213,7 +231,12 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const formatMoney = (usdAmount: number | null | undefined) => {
     const rate = rates[currency] ?? 1;
     const effectiveCurrency = rates[currency] ? currency : "USD";
-    return formatCurrency(usdAmount, effectiveCurrency, "en-US", rate);
+    return formatCurrency(
+      usdAmount,
+      effectiveCurrency,
+      effectiveCurrency === "INR" ? "en-IN" : "en-US",
+      rate
+    );
   };
 
   return (

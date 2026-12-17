@@ -21,7 +21,7 @@ export default function FlightsPage() {
   const [tripType, setTripType] = useState<"one_way" | "round_trip">("one_way");
   const [passengers, setPassengers] = useState(1);
   const [cabinClass, setCabinClass] = useState("ECONOMY");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ServiceSearchResponse | null>(null);

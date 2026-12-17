@@ -45,7 +45,7 @@ export default function ProfileSettingsPage() {
     user?.profile_visibility || "private"
   );
 
-  const [preferredCurrency, setPreferredCurrency] = useState(user?.preferred_currency || "USD");
+  const [preferredCurrency, setPreferredCurrency] = useState(user?.preferred_currency || "INR");
   const [preferredLanguage, setPreferredLanguage] = useState(user?.preferred_language || "en");
   const [unitSys, setUnitSys] = useState<"metric" | "imperial">(user?.unit_system || "metric");
   const [interests, setInterests] = useState<string[]>([]);

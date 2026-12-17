@@ -32,7 +32,7 @@ function StaysContent() {
   const [rooms, setRooms] = useState(1);
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("recommended");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
