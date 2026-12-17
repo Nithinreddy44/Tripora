@@ -30,7 +30,7 @@ export function SponsoredPlacement({
   return (
     <aside
       aria-label="Sponsored travel partner placement"
-      className="rounded-2xl border border-[#E9B86A]/30 bg-gradient-to-br from-[#102B26]/80 to-[#071411] p-5"
+      className="tripora-hero-overlay rounded-2xl border border-[#E9B86A]/30 bg-gradient-to-br from-[#102B26]/80 to-[#071411] p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E9B86A]/45 bg-[#E9B86A]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E9B86A]">

@@ -309,8 +309,10 @@ html[data-theme="light"] .text-\[\#8fb8a8\] {
 }
 
 html[data-theme="light"] .tripora-hero-overlay .text-\[\#A8B8B0\],
+html[data-theme="light"] .tripora-hero-overlay .text-\[\#A8B8B0\]\/80,
 html[data-theme="light"] .tripora-hero-overlay .text-\[\#A7B7B0\],
 html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A8B8B0\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A8B8B0\]\/80,
 html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A7B7B0\] {
   color: #CBD8D2 !important;
 }

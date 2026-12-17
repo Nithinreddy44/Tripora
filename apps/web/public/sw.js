@@ -1,4 +1,4 @@
-const CACHE_VERSION = "tripora-pwa-v2";
+const CACHE_VERSION = "tripora-pwa-v3";
 const PRECACHE_ROUTES = [
   "/",
   "/explore",
