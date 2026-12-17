@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRightLeft,
@@ -150,6 +151,38 @@ const MODE_TABS = [
   { id: "cost", label: "Cost & Combos" },
 ] as const;
 
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getDefaultTravelDates(): { departure: string; returnDate: string } {
+  const now = new Date();
+  const dep = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const ret = new Date(dep.getFullYear(), dep.getMonth(), dep.getDate() + 4);
+  return { departure: formatLocalDate(dep), returnDate: formatLocalDate(ret) };
+}
+
+function matchDestinationSlug(query: string, list: DestinationSummary[]): string | null {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized || list.length === 0) return null;
+  const exact = list.find(
+    (d) =>
+      d.slug.toLowerCase() === normalized ||
+      d.name.toLowerCase() === normalized ||
+      `${d.name}, ${d.country_name}`.toLowerCase() === normalized
+  );
+  if (exact) return exact.slug;
+  const firstSegment = normalized.split(",")[0]?.trim();
+  if (firstSegment) {
+    const partial = list.find((d) => d.name.toLowerCase() === firstSegment);
+    if (partial) return partial.slug;
+  }
+  return null;
+}
+
 function TrainAvailabilityBadge({ status }: { status: string }) {
   const label = status.replace(/_/g, " ");
   const tone =
@@ -275,11 +308,21 @@ function BusResultCard({ item }: { item: BusResult }) {
 }
 
 export function TravelHubClient() {
+  const searchParams = useSearchParams();
+  const defaultDates = useMemo(() => getDefaultTravelDates(), []);
+
+  const urlDestination = searchParams.get("destination")?.trim() || "";
+  const urlOrigin = searchParams.get("origin")?.trim() || "";
+  const urlDeparture = searchParams.get("departureDate")?.trim() || "";
+  const urlReturn = searchParams.get("returnDate")?.trim() || "";
+  const validUrlDep = /^\d{4}-\d{2}-\d{2}$/.test(urlDeparture) ? urlDeparture : "";
+  const validUrlRet = /^\d{4}-\d{2}-\d{2}$/.test(urlReturn) ? urlReturn : "";
+
   const [destinations, setDestinations] = useState<DestinationSummary[]>([]);
-  const [originQuery, setOriginQuery] = useState("Hyderabad, Telangana");
-  const [destSlug, setDestSlug] = useState("rameswaram-india");
-  const [departureDate, setDepartureDate] = useState("2027-01-20");
-  const [returnDate, setReturnDate] = useState("2027-01-25");
+  const [originQuery, setOriginQuery] = useState(urlOrigin || "Hyderabad, Telangana");
+  const [destSlug, setDestSlug] = useState(urlDestination || "rameswaram-india");
+  const [departureDate, setDepartureDate] = useState(validUrlDep || defaultDates.departure);
+  const [returnDate, setReturnDate] = useState(validUrlRet || defaultDates.returnDate);
   const [isRoundTrip, setIsRoundTrip] = useState(true);
   const [flexibleDates, setFlexibleDates] = useState(false);
   const [adults, setAdults] = useState(2);
@@ -298,29 +341,46 @@ export function TravelHubClient() {
   useEffect(() => {
     void api
       .get<DestinationSummary[]>("/destinations?limit=60")
-      .then(setDestinations)
+      .then((list) => {
+        setDestinations(list);
+        if (urlDestination) {
+          const matched = matchDestinationSlug(urlDestination, list);
+          if (matched) {
+            setDestSlug(matched);
+          }
+        }
+      })
       .catch(() => {});
-  }, []);
+  }, [urlDestination]);
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const executeSearch = async (overrides?: {
+    origin?: string;
+    destination?: string;
+    departure?: string;
+    retDate?: string;
+  }) => {
+    const activeOrigin = overrides?.origin ?? originQuery;
+    const activeDest = overrides?.destination ?? destSlug;
+    const activeDep = overrides?.departure ?? departureDate;
+    const activeRet = overrides?.retDate ?? returnDate;
+
     setError(null);
-    if (isRoundTrip && (!returnDate || returnDate <= departureDate)) {
+    if (isRoundTrip && (!activeRet || activeRet <= activeDep)) {
       setError("Return date must be after departure date.");
       return;
     }
     setLoading(true);
     try {
       trackEvent("search", {
-        origin: originQuery,
-        destination: destSlug,
+        origin: activeOrigin,
+        destination: activeDest,
         transport: preferredTransport,
       });
       const res = await api.post<UnifiedTravelResponse>("/travel/search", {
-        origin_query: originQuery,
-        destination_slug: destSlug,
-        departure_date: departureDate,
-        return_date: isRoundTrip ? returnDate : null,
+        origin_query: activeOrigin,
+        destination_slug: activeDest,
+        departure_date: activeDep,
+        return_date: isRoundTrip ? activeRet : null,
         is_round_trip: isRoundTrip,
         flexible_dates: flexibleDates,
         adults,
@@ -339,10 +399,44 @@ export function TravelHubClient() {
     }
   };
 
+  const handleSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    await executeSearch();
+  };
+
   useEffect(() => {
-    void handleSearch();
+    const nextDest = urlDestination || "rameswaram-india";
+    const nextOrigin = urlOrigin || "Hyderabad, Telangana";
+    const nextDep = validUrlDep || defaultDates.departure;
+    const nextRet =
+      validUrlRet && validUrlRet > nextDep
+        ? validUrlRet
+        : nextDep >= defaultDates.returnDate
+          ? formatLocalDate(
+              new Date(
+                Number(nextDep.slice(0, 4)),
+                Number(nextDep.slice(5, 7)) - 1,
+                Number(nextDep.slice(8, 10)) + 4
+              )
+            )
+          : defaultDates.returnDate;
+
+    const matched = matchDestinationSlug(nextDest, destinations);
+    const resolvedDest = matched || nextDest;
+
+    setDestSlug(resolvedDest);
+    if (urlOrigin) setOriginQuery(nextOrigin);
+    setDepartureDate(nextDep);
+    setReturnDate(nextRet);
+
+    void executeSearch({
+      origin: nextOrigin,
+      destination: resolvedDest,
+      departure: nextDep,
+      retDate: nextRet,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [urlDestination, urlOrigin, validUrlDep, validUrlRet]);
 
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8 space-y-8">
@@ -394,15 +488,17 @@ export function TravelHubClient() {
               onChange={(e) => setDestSlug(e.target.value)}
               className="w-full rounded-xl border border-[#F5F3EC]/15 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
             >
-              {destinations.length === 0 ? (
-                <option value="rameswaram-india">Rameswaram, India</option>
-              ) : (
-                destinations.map((d) => (
-                  <option key={d.slug} value={d.slug}>
-                    {d.name}, {d.country_name}
+              {destSlug &&
+                !destinations.some((d) => d.slug === destSlug) && (
+                  <option value={destSlug}>
+                    {destSlug === "rameswaram-india" ? "Rameswaram, India" : destSlug}
                   </option>
-                ))
-              )}
+                )}
+              {destinations.map((d) => (
+                <option key={d.slug} value={d.slug}>
+                  {d.name}, {d.country_name}
+                </option>
+              ))}
             </select>
           </label>
 

@@ -382,7 +382,10 @@ export function IndiaStateDetailClient({ initialData }: { initialData: StateDeta
                     </button>
                     <Link
                       href={`/travel?destination=${encodeURIComponent(
-                        `${place.district}, ${initialData.state.name}`
+                        place.name &&
+                          !place.name.toLowerCase().includes(place.district.toLowerCase())
+                          ? `${place.name}, ${place.district}, ${initialData.state.name}`
+                          : `${place.district}, ${initialData.state.name}`
                       )}`}
                       className="inline-flex items-center gap-1 rounded-full bg-[#E9B86A] px-3 py-1 text-[11px] font-semibold text-[#071411]"
                     >

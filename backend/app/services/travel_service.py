@@ -6,9 +6,10 @@ import asyncio
 import json
 import uuid
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.currency import get_exchange_rates
@@ -47,17 +48,52 @@ local_transport_adapter = LocalTransportAdapter()
 
 
 async def resolve_destination(db: AsyncSession, slug: str) -> Destination:
+    cleaned = slug.strip()
     dest = (
         await db.execute(
             select(Destination).where(
-                Destination.slug == slug,
+                Destination.slug == cleaned,
                 Destination.deleted_at.is_(None),
             )
         )
     ).scalar_one_or_none()
-    if not dest:
-        raise HTTPException(status_code=404, detail=f"Destination '{slug}' not found")
-    return dest
+    if dest:
+        return dest
+
+    # Support free-text place/district/state queries like "Alluri Sitharama Raju, Andhra Pradesh"
+    parts = [p.strip() for p in cleaned.split(",") if p.strip()]
+    for part in parts:
+        matched = (
+            await db.execute(
+                select(Destination)
+                .where(
+                    Destination.deleted_at.is_(None),
+                    or_(
+                        Destination.name.ilike(f"%{part}%"),
+                        Destination.region.ilike(f"%{part}%"),
+                    ),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if matched:
+            return matched
+
+    if "," in cleaned or "india" in cleaned.lower():
+        india_fallback = (
+            await db.execute(
+                select(Destination)
+                .where(
+                    Destination.deleted_at.is_(None),
+                    Destination.country_name.ilike("%India%"),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if india_fallback:
+            return india_fallback
+
+    raise HTTPException(status_code=404, detail=f"Destination '{slug}' not found")
 
 
 async def calculate_travel_cost_estimate(
@@ -177,6 +213,19 @@ async def run_unified_travel_search(
     user_id: uuid.UUID | None = None,
 ) -> UnifiedTravelSearchResponse:
     dest = await resolve_destination(db, payload.destination_slug)
+    raw_dest = payload.destination_slug.strip()
+    is_custom_place = dest.slug.lower() != raw_dest.lower() and dest.name.lower() != raw_dest.lower()
+    display_dest_name = raw_dest if is_custom_place else dest.name
+    transit_dest = (
+        SimpleNamespace(
+            slug=dest.slug,
+            name=display_dest_name,
+            country_name=dest.country_name,
+            transit_details_json="{}",
+        )
+        if is_custom_place
+        else dest
+    )
     cur = payload.currency.upper()
     travelers_total = payload.adults + payload.children
     nights = (
@@ -186,14 +235,14 @@ async def run_unified_travel_search(
     )
 
     outbound_trains_task = train_adapter.search_trains(
-        dest=dest,
+        dest=transit_dest,
         origin_query=payload.origin_query,
         travel_date=payload.departure_date,
         direction="outbound",
         currency=cur,
     )
     outbound_buses_task = bus_adapter.search_buses(
-        dest=dest,
+        dest=transit_dest,
         origin_query=payload.origin_query,
         travel_date=payload.departure_date,
         direction="outbound",
@@ -239,8 +288,8 @@ async def run_unified_travel_search(
         ),
     )
     local_task = local_transport_adapter.search_local_transport(
-        dest=dest,
-        origin_label=f"{dest.name} Railway Station / Bus Stand",
+        dest=transit_dest,
+        origin_label=f"{display_dest_name} Railway Station / Bus Stand",
         currency=cur,
     )
 
@@ -248,7 +297,7 @@ async def run_unified_travel_search(
     if payload.is_round_trip and payload.return_date:
         tasks.append(
             train_adapter.search_trains(
-                dest=dest,
+                dest=transit_dest,
                 origin_query=payload.origin_query,
                 travel_date=payload.return_date,
                 direction="return",
@@ -257,7 +306,7 @@ async def run_unified_travel_search(
         )
         tasks.append(
             bus_adapter.search_buses(
-                dest=dest,
+                dest=transit_dest,
                 origin_query=payload.origin_query,
                 travel_date=payload.return_date,
                 direction="return",
@@ -315,10 +364,10 @@ async def run_unified_travel_search(
 
     recommendations = [
         TravelRecommendationOut(
-            title=f"Train + Hostel / Budget Hotel to {dest.name}",
+            title=f"Train + Hostel / Budget Hotel to {display_dest_name}",
             reason=(
                 f"For {travelers_total} travelers over {nights} nights, rail arrival at "
-                f"{outbound_trains[0].arrival_station if outbound_trains else dest.name} keeps "
+                f"{outbound_trains[0].arrival_station if outbound_trains else display_dest_name} keeps "
                 "intercity and last-mile costs predictable."
             ),
             category="combination",
@@ -326,7 +375,7 @@ async def run_unified_travel_search(
         ),
         TravelRecommendationOut(
             title=f"Best Seasonal Window: {dest.best_season}",
-            reason=f"{dest.name} is best visited during {dest.best_season}.",
+            reason=f"{display_dest_name} is best visited during {dest.best_season}.",
             category="timing",
             evidence_status="verified_data",
         ),
@@ -360,7 +409,7 @@ async def run_unified_travel_search(
             currency_code=cur,
             summary_snapshot_json=json.dumps(
                 {
-                    "destination_name": dest.name,
+                    "destination_name": display_dest_name,
                     "nights": nights,
                     "estimated_total": cost_est.estimated_total,
                 }
@@ -375,7 +424,7 @@ async def run_unified_travel_search(
 
     await sync_travel_search_to_mongo(
         destination_slug=dest.slug,
-        destination_name=dest.name,
+        destination_name=display_dest_name,
         origin_query=payload.origin_query,
         departure_date=payload.departure_date,
         return_date=payload.return_date,
@@ -391,7 +440,7 @@ async def run_unified_travel_search(
         search_id=search_id,
         origin_query=payload.origin_query,
         destination_slug=dest.slug,
-        destination_name=dest.name,
+        destination_name=display_dest_name,
         departure_date=payload.departure_date,
         return_date=payload.return_date,
         is_round_trip=payload.is_round_trip,
