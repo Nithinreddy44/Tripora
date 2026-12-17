@@ -9,6 +9,11 @@ from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import PyMongoError
 
+try:
+    import certifi
+except ImportError:  # pragma: no cover
+    certifi = None
+
 from app.core.config import get_settings
 
 logger = structlog.get_logger("tripora.mongodb")
@@ -33,15 +38,17 @@ def get_mongo_client() -> AsyncMongoClient | None:
         loop_id = 0
     client = _mongo_clients.get(loop_id)
     if client is None:
-        client = AsyncMongoClient(
-            uri,
-            serverSelectionTimeoutMS=10000,
-            connectTimeoutMS=10000,
-            socketTimeoutMS=20000,
-            maxPoolSize=20,
-            minPoolSize=1,
-            retryWrites=True,
-        )
+        kwargs: dict[str, Any] = {
+            "serverSelectionTimeoutMS": 10000,
+            "connectTimeoutMS": 10000,
+            "socketTimeoutMS": 20000,
+            "maxPoolSize": 20,
+            "minPoolSize": 1,
+            "retryWrites": True,
+        }
+        if certifi is not None:
+            kwargs["tlsCAFile"] = certifi.where()
+        client = AsyncMongoClient(uri, **kwargs)
         _mongo_clients[loop_id] = client
     return client
 
