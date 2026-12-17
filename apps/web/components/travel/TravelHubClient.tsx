@@ -82,6 +82,7 @@ interface LocalTransportOption {
   currency: string;
   is_estimate: boolean;
   notes: string;
+  booking_url?: string | null;
 }
 
 interface TravelCostEstimate {
@@ -463,6 +464,42 @@ export function TravelHubClient() {
         </Link>
       </div>
 
+      {/* Kid-Friendly 4-Step Guide */}
+      <section
+        aria-label="How Tripora Travel Hub works"
+        className="rounded-2xl border border-[#1D7162]/40 bg-[#102B26]/55 p-4 sm:p-5"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+          How This Page Works — 4 Simple Steps
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[#F5F3EC]/10 bg-[#071411]/70 p-3">
+            <p className="text-xs font-bold text-[#F5F3EC]">1. Pick Where &amp; When</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#A8B8B0]">
+              Choose your starting city, destination, travel dates, and how many people are going.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#F5F3EC]/10 bg-[#071411]/70 p-3">
+            <p className="text-xs font-bold text-[#F5F3EC]">2. Compare How to Travel</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#A8B8B0]">
+              See trains, buses, and flights for both going there and coming back home.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#F5F3EC]/10 bg-[#071411]/70 p-3">
+            <p className="text-xs font-bold text-[#F5F3EC]">3. Pick Stays &amp; Local Rides</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#A8B8B0]">
+              Find hostels or budget hotels to sleep in, plus autos, local buses, or rentals at arrival.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#F5F3EC]/10 bg-[#071411]/70 p-3">
+            <p className="text-xs font-bold text-[#F5F3EC]">4. Check Your Total Budget</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#A8B8B0]">
+              See the estimated cost per person and per day so there are no surprise expenses.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* TravelSearchPanel */}
       <form
         onSubmit={handleSearch}
@@ -721,10 +758,15 @@ export function TravelHubClient() {
           {/* Trains (Outbound + Return independently) */}
           {(activeTab === "all" || activeTab === "trains") && (
             <section className="space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                <Train className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                Trains ({data.origin_query} ↔ {data.destination_name})
-              </h2>
+              <div>
+                <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                  <Train className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                  Trains ({data.origin_query} ↔ {data.destination_name})
+                </h2>
+                <p className="mt-1 text-xs text-[#A8B8B0]">
+                  Shows the railway station serving your destination for both your going (outbound) and return dates. Click &ldquo;Check on IRCTC&rdquo; to view live train times and book seats.
+                </p>
+              </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {data.outbound_trains.map((t) => (
                   <TrainResultCard key={t.id} item={t} />
@@ -739,10 +781,15 @@ export function TravelHubClient() {
           {/* Buses (Outbound + Return independently) */}
           {(activeTab === "all" || activeTab === "buses") && (
             <section className="space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                <Bus className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                Buses &amp; State RTC Coaches
-              </h2>
+              <div>
+                <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                  <Bus className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                  Buses &amp; State RTC Coaches
+                </h2>
+                <p className="mt-1 text-xs text-[#A8B8B0]">
+                  Shows government State RTC and private buses between your cities. Click &ldquo;View Buses&rdquo; to check boarding points, AC/Sleeper options, and pick seats.
+                </p>
+              </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {data.outbound_buses.map((b) => (
                   <BusResultCard key={b.id} item={b} />
@@ -757,13 +804,26 @@ export function TravelHubClient() {
           {/* Stays & Hostels */}
           {(activeTab === "all" || activeTab === "stays") && (
             <section className="space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                Hostels, Budget Hotels &amp; Stays
-              </h2>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                    <Building2 className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                    Hostels, Budget Hotels &amp; Stays
+                  </h2>
+                  <p className="mt-1 text-xs text-[#A8B8B0]">
+                    Hostels offer low-cost shared dorm beds; budget hotels and homestays give you private rooms. Click any stay to check live room availability for your dates.
+                  </p>
+                </div>
+                <Link
+                  href={`/stays?destination=${encodeURIComponent(data.destination_slug)}`}
+                  className="text-xs font-semibold text-[#E9B86A] hover:underline"
+                >
+                  Open Full Stays Finder →
+                </Link>
+              </div>
               {data.stays.length === 0 ? (
                 <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-6 text-xs text-[#A8B8B0]">
-                  No live stay inventory returned for these dates without partner API keys. Use{" "}
+                  No stay listings matched those filters. Use{" "}
                   <Link href={`/stays?destination=${data.destination_slug}`} className="text-[#E9B86A] underline">
                     Stays Search
                   </Link>{" "}
@@ -782,18 +842,66 @@ export function TravelHubClient() {
           {/* Flights */}
           {(activeTab === "all" || activeTab === "flights") && (
             <section className="space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                <Plane className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                Flight Discovery
-              </h2>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                    <Plane className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                    Flight Discovery
+                  </h2>
+                  <p className="mt-1 text-xs text-[#A8B8B0]">
+                    If your starting city is far away, flying to the nearest airport saves hours. Compare flight prices with trains and buses before booking.
+                  </p>
+                </div>
+                <Link href="/flights" className="text-xs font-semibold text-[#E9B86A] hover:underline">
+                  Open Dedicated Flight Search →
+                </Link>
+              </div>
               {data.outbound_flights.length === 0 ? (
-                <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 text-xs text-[#A8B8B0]">
-                  Live Amadeus flight offers require configured API credentials. You can still inspect
-                  airport hubs and partner fares on{" "}
-                  <Link href="/flights" className="text-[#E9B86A] underline">
-                    Flights
-                  </Link>
-                  .
+                <div className="grid gap-4 md:grid-cols-2">
+                  <article className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+                      <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                      Google Flights · {data.departure_date}
+                    </span>
+                    <h3 className="font-heading text-base font-bold text-[#F5F3EC]">
+                      {data.origin_query} → {data.destination_name} (Nearest Airport)
+                    </h3>
+                    <p className="text-xs text-[#A8B8B0] leading-relaxed">
+                      Live airline seat counts require Amadeus GDS credentials. You can check real airline schedules, stops, and baggage rules directly on Google Flights for your selected dates.
+                    </p>
+                    <a
+                      href={`https://www.google.com/travel/flights?q=${encodeURIComponent(
+                        `Flights from ${data.origin_query} to ${data.destination_name} on ${data.departure_date}`
+                      )}`}
+                      target="_blank"
+                      rel="sponsored noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#E9B86A] px-3.5 py-1.5 text-xs font-semibold text-[#071411] hover:bg-[#f0c67e]"
+                    >
+                      Search Google Flights <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </article>
+                  <article className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
+                      <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                      Skyscanner · Compare Airlines
+                    </span>
+                    <h3 className="font-heading text-base font-bold text-[#F5F3EC]">
+                      Compare Domestic &amp; Connecting Flights
+                    </h3>
+                    <p className="text-xs text-[#A8B8B0] leading-relaxed">
+                      Great for checking budget carriers (IndiGo, Air India Express, Akasa) and seeing if a flight + local cab is faster than an overnight train.
+                    </p>
+                    <a
+                      href={`https://www.skyscanner.co.in/transport/flights-from/${encodeURIComponent(
+                        data.origin_query.split(",")[0].trim().toLowerCase()
+                      )}/?utm_source=tripora&utm_medium=affiliate`}
+                      target="_blank"
+                      rel="sponsored noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E9B86A]/45 bg-[#102B26] px-3.5 py-1.5 text-xs font-semibold text-[#E9B86A] hover:border-[#E9B86A]"
+                    >
+                      Compare on Skyscanner <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </article>
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
@@ -808,24 +916,51 @@ export function TravelHubClient() {
           {/* Local Transport */}
           {(activeTab === "all" || activeTab === "local") && (
             <section className="space-y-4">
-              <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                Local Arrival &amp; City Transport
-              </h2>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                    <MapPin className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                    Local Arrival &amp; City Transport
+                  </h2>
+                  <p className="mt-1 text-xs text-[#A8B8B0]">
+                    Once your train, bus, or flight arrives, here is how you travel from the station to your hotel and nearby tourist attractions.
+                  </p>
+                </div>
+                <Link
+                  href={`/transport?destination=${encodeURIComponent(data.destination_slug)}`}
+                  className="text-xs font-semibold text-[#E9B86A] hover:underline"
+                >
+                  Open Transport Guide →
+                </Link>
+              </div>
               <div className="grid gap-4 md:grid-cols-3">
                 {data.local_transport.map((lt) => (
                   <article
                     key={lt.id}
-                    className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-2"
+                    className="flex flex-col justify-between rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-5 space-y-3"
                   >
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E9B86A]">
-                      {lt.category}
-                    </p>
-                    <h3 className="font-heading text-sm font-bold text-[#F5F3EC]">{lt.title}</h3>
-                    <p className="text-xs text-[#A8B8B0]">
-                      {lt.pickup_location} → {lt.destination_label}
-                    </p>
-                    <p className="text-xs text-[#F5F3EC]/85 leading-relaxed">{lt.notes}</p>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E9B86A]">
+                        {lt.category}
+                      </p>
+                      <h3 className="font-heading text-sm font-bold text-[#F5F3EC]">{lt.title}</h3>
+                      <p className="text-xs text-[#A8B8B0]">
+                        {lt.pickup_location} → {lt.destination_label}
+                      </p>
+                      <p className="text-xs text-[#F5F3EC]/85 leading-relaxed">{lt.notes}</p>
+                    </div>
+                    {lt.booking_url && (
+                      <div className="border-t border-[#F5F3EC]/10 pt-3">
+                        <a
+                          href={lt.booking_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#F5F3EC]/20 bg-[#071411] px-3 py-1.5 text-xs font-semibold text-[#E9B86A] hover:border-[#E9B86A]"
+                        >
+                          Open Route in Maps <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
@@ -836,10 +971,15 @@ export function TravelHubClient() {
           {(activeTab === "all" || activeTab === "cost") && (
             <section className="rounded-3xl border border-[#F5F3EC]/12 bg-[#102B26]/65 p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
-                  <Calculator className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
-                  Complete Trip Cost Estimate ({data.cost_estimate.currency})
-                </h2>
+                <div>
+                  <h2 className="font-heading text-xl font-bold text-[#F5F3EC] inline-flex items-center gap-2">
+                    <Calculator className="h-5 w-5 text-[#E9B86A]" aria-hidden="true" />
+                    Complete Trip Cost Estimate ({data.cost_estimate.currency})
+                  </h2>
+                  <p className="mt-1 text-xs text-[#A8B8B0]">
+                    Adds up travel, stays, and daily food/local rides so you can see how much money to plan per person and per day.
+                  </p>
+                </div>
                 <span className="text-xs text-[#A8B8B0]">
                   FX source: {data.cost_estimate.exchange_rate_source}
                 </span>

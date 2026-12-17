@@ -858,3 +858,178 @@ async def fetch_catalog_activities(
         status="healthy",
         message="Showing verified attractions & catalog fees. Free public heritage sites are clearly marked Free / Public Access.",
     )
+
+
+async def discover_osm_and_partner_stays(
+    *,
+    dest_slug: str,
+    dest_name: str,
+    latitude: float | None,
+    longitude: float | None,
+    check_in: str | None = None,
+    check_out: str | None = None,
+    adults: int = 2,
+    property_type: str | None = None,
+) -> tuple[list[NormalizedTravelService], ProviderNotice]:
+    """Free OpenStreetMap Overpass stay discovery + verified partner directory links (no fabricated rates)."""
+    from urllib.parse import quote_plus
+
+    now = datetime.now(timezone.utc).isoformat()
+    items: list[NormalizedTravelService] = []
+
+    if latitude is not None and longitude is not None:
+        cache_key = f"osm_stays:{round(latitude, 2)}:{round(longitude, 2)}:{property_type or 'all'}"
+        cached = await cache_service.get_json(cache_key)
+        osm_elements: list[dict[str, Any]] = []
+        if isinstance(cached, dict) and isinstance(cached.get("elements"), list):
+            osm_elements = cached["elements"]
+        else:
+            osm_tag = (
+                "hostel"
+                if property_type == "hostel"
+                else "hotel|guest_house|resort"
+                if property_type == "hotel"
+                else "hostel|hotel|guest_house|resort"
+            )
+            overpass_q = (
+                f'[out:json][timeout:4];'
+                f'(node["tourism"~"{osm_tag}"](around:8000,{latitude},{longitude});'
+                f'way["tourism"~"{osm_tag}"](around:8000,{latitude},{longitude}););'
+                f'out center 8;'
+            )
+            try:
+                async with httpx.AsyncClient(timeout=4.0) as client:
+                    resp = await client.post(
+                        "https://overpass-api.de/api/interpreter",
+                        data={"data": overpass_q},
+                        headers={"User-Agent": "TriporaTravelPlatform/1.0"},
+                    )
+                if resp.status_code == 200:
+                    osm_elements = resp.json().get("elements", [])
+                    await cache_service.set_json(cache_key, {"elements": osm_elements}, ttl_seconds=3600)
+            except Exception:
+                osm_elements = []
+
+        for el in osm_elements[:6]:
+            tags = el.get("tags") or {}
+            name = str(tags.get("name") or "").strip()
+            if not name:
+                continue
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            tourism_type = str(tags.get("tourism") or "hotel").replace("_", " ").title()
+            city_or_street = tags.get("addr:street") or tags.get("addr:city") or dest_name
+            booking_query = quote_plus(f"{name} {dest_name}")
+            items.append(
+                NormalizedTravelService(
+                    id=f"osm-stay-{el.get('id')}",
+                    provider_key="openstreetmap",
+                    provider_name="OpenStreetMap & Partner Directory",
+                    provider_listing_id=str(el.get("id")),
+                    service_category="accommodation",
+                    subcategory=str(tags.get("tourism") or "stay"),
+                    name=name,
+                    description=(
+                        f"{tourism_type} mapped on OpenStreetMap near {dest_name}. "
+                        "Click Book / Check Rates to see room availability and live prices."
+                    ),
+                    destination_slug=dest_slug,
+                    destination_name=dest_name,
+                    location_label=str(city_or_street),
+                    latitude=float(lat) if lat is not None else None,
+                    longitude=float(lon) if lon is not None else None,
+                    pricing_is_estimate=True,
+                    availability_status="discovery_only",
+                    amenities=[
+                        k
+                        for k, cond in (
+                            ("Wi-Fi", tags.get("internet_access") in {"wlan", "yes"}),
+                            ("AC", tags.get("air_conditioning") == "yes"),
+                        )
+                        if cond
+                    ],
+                    booking_url=(
+                        f"https://www.booking.com/searchresults.html?ss={booking_query}"
+                        f"{f'&checkin={check_in}' if check_in else ''}"
+                        f"{f'&checkout={check_out}' if check_out else ''}"
+                        f"&group_adults={adults}&utm_source=tripora&utm_medium=affiliate"
+                    ),
+                    data_source="OpenStreetMap Contributors",
+                    data_freshness="community_verified",
+                    last_updated=now,
+                )
+            )
+
+    # Always include clean partner finder cards if OSM returned < 2 properties
+    if len(items) < 2:
+        q_dest = quote_plus(dest_name)
+        date_qs = (
+            f"{f'&checkin={check_in}' if check_in else ''}"
+            f"{f'&checkout={check_out}' if check_out else ''}"
+            f"&group_adults={adults}"
+        )
+        items.extend(
+            [
+                NormalizedTravelService(
+                    id=f"partner-hostel-{dest_slug}",
+                    provider_key="booking_partner",
+                    provider_name="Hostels & Backpacker Dorms",
+                    provider_listing_id=f"hostel-{dest_slug}",
+                    service_category="accommodation",
+                    subcategory="hostel",
+                    name=f"Hostels & Shared Dorms in {dest_name}",
+                    description=(
+                        "Budget-friendly shared dorms and private hostel rooms—great for solo travelers, "
+                        "students, and groups looking to save money."
+                    ),
+                    destination_slug=dest_slug,
+                    destination_name=dest_name,
+                    location_label=dest_name,
+                    pricing_is_estimate=True,
+                    availability_status="discovery_only",
+                    amenities=["Shared & Private Rooms", "Budget Friendly"],
+                    booking_url=(
+                        f"https://www.booking.com/searchresults.html?ss={q_dest}&nflt=ht_id%3D203{date_qs}"
+                        "&utm_source=tripora&utm_medium=affiliate&utm_campaign=hostels"
+                    ),
+                    data_source="Tripora Partner Directory",
+                    data_freshness="partner_directory",
+                    last_updated=now,
+                ),
+                NormalizedTravelService(
+                    id=f"partner-budget-hotel-{dest_slug}",
+                    provider_key="booking_partner",
+                    provider_name="Budget Hotels & Guesthouses",
+                    provider_listing_id=f"budget-{dest_slug}",
+                    service_category="accommodation",
+                    subcategory="hotel",
+                    name=f"Budget Hotels & Guesthouses in {dest_name}",
+                    description=(
+                        "Clean private rooms for families and couples near main transit stops and sightseeing areas."
+                    ),
+                    destination_slug=dest_slug,
+                    destination_name=dest_name,
+                    location_label=dest_name,
+                    pricing_is_estimate=True,
+                    availability_status="discovery_only",
+                    amenities=["Private Rooms", "Family Friendly"],
+                    booking_url=(
+                        f"https://www.booking.com/searchresults.html?ss={q_dest}{date_qs}"
+                        "&utm_source=tripora&utm_medium=affiliate&utm_campaign=budget_hotels"
+                    ),
+                    data_source="Tripora Partner Directory",
+                    data_freshness="partner_directory",
+                    last_updated=now,
+                ),
+            ]
+        )
+
+    return items, ProviderNotice(
+        provider_key="openstreetmap_stays",
+        provider_name="OpenStreetMap & Partner Stays",
+        status="healthy",
+        message=(
+            f"Showing mapped stays & verified partner search links for {dest_name}. "
+            "Click any stay to check live room rates and availability."
+        ),
+    )

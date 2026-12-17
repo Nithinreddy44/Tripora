@@ -223,6 +223,17 @@ class LocalTransportAdapter:
             or "Use metered autos, local buses, or verified station taxi counters."
         )
         cur = currency.upper()
+        maps_transit_url = (
+            f"https://www.google.com/maps/dir/?api=1&origin={quote_plus(origin_label)}"
+            f"&destination={quote_plus(dest.name)}&travelmode=transit"
+        )
+        maps_drive_url = (
+            f"https://www.google.com/maps/dir/?api=1&origin={quote_plus(origin_label)}"
+            f"&destination={quote_plus(dest.name)}&travelmode=driving"
+        )
+        maps_rental_url = (
+            f"https://www.google.com/maps/search/?api=1&query={quote_plus(f'scooter bike rental near {dest.name}')}"
+        )
         return [
             LocalTransportOptionOut(
                 id=f"local-rail-transfer-{dest.slug}",
@@ -236,7 +247,7 @@ class LocalTransportAdapter:
                 currency=cur,
                 is_estimate=True,
                 notes=local_notes,
-                booking_url=None,
+                booking_url=maps_drive_url,
             ),
             LocalTransportOptionOut(
                 id=f"local-bus-{dest.slug}",
@@ -250,7 +261,7 @@ class LocalTransportAdapter:
                 currency=cur,
                 is_estimate=True,
                 notes="Verify local route boards and daytime schedules at the bus stand.",
-                booking_url=None,
+                booking_url=maps_transit_url,
             ),
             LocalTransportOptionOut(
                 id=f"local-rental-{dest.slug}",
@@ -264,6 +275,6 @@ class LocalTransportAdapter:
                 currency=cur,
                 is_estimate=True,
                 notes="Carry a valid driving licence and helmet; confirm fuel and deposit terms locally.",
-                booking_url=None,
+                booking_url=maps_rental_url,
             ),
         ]

@@ -19,6 +19,7 @@ from app.integrations.booking_providers import (
     BOOKING_PROVIDER_MATRIX,
     AmadeusTravelProvider,
     GeoapifyPlacesServiceAdapter,
+    discover_osm_and_partner_stays,
     fetch_catalog_activities,
     fetch_regional_transport_options,
 )
@@ -246,6 +247,25 @@ async def search_stays(
     notices.append(g_notice)
     if g_notice.status == "error":
         partial_fail = True
+
+    if len(items) < 2:
+        display_stay_dest = (
+            payload.query.strip()
+            if payload.query and payload.query.strip()
+            else dest.name
+        )
+        osm_items, osm_notice = await discover_osm_and_partner_stays(
+            dest_slug=dest.slug,
+            dest_name=display_stay_dest,
+            latitude=None if (payload.query and payload.query.strip() and payload.query.strip().lower() != dest.name.lower()) else dest.latitude,
+            longitude=None if (payload.query and payload.query.strip() and payload.query.strip().lower() != dest.name.lower()) else dest.longitude,
+            check_in=payload.check_in.isoformat() if payload.check_in else None,
+            check_out=payload.check_out.isoformat() if payload.check_out else None,
+            adults=payload.adults,
+            property_type=payload.property_type,
+        )
+        items.extend(osm_items)
+        notices.append(osm_notice)
 
     settings = get_settings()
     if not settings.EXPEDIA_API_KEY:

@@ -266,6 +266,7 @@ async def run_unified_travel_search(
         db,
         StaysSearchIn(
             destination_slug=dest.slug,
+            query=display_dest_name if is_custom_place else None,
             check_in=payload.departure_date,
             check_out=payload.return_date,
             adults=payload.adults,
