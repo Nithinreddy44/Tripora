@@ -279,12 +279,12 @@ html[data-theme="light"] .text-\[\#F5F3EC\]\/70 {
   color: #071411 !important;
 }
 
-/* Preserve light text inside solid emerald/indigo/dark-photo overlays */
+/* Preserve light text inside solid emerald/indigo/dark-gradient overlays */
 html[data-theme="light"] .bg-\[\#1D7162\] .text-\[\#F5F3EC\],
 html[data-theme="light"] .bg-\[\#1D7162\].text-\[\#F5F3EC\],
-html[data-theme="light"] .bg-gradient-to-t .text-\[\#F5F3EC\],
-html[data-theme="light"] .bg-gradient-to-t .text-\[\#F5F3EC\]\/90,
-html[data-theme="light"] .bg-gradient-to-t .text-\[\#F5F3EC\]\/85 {
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\]\/90,
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\]\/85 {
   color: #F5F3EC !important;
 }
 
@@ -293,6 +293,11 @@ html[data-theme="light"] .text-\[\#A7B7B0\],
 html[data-theme="light"] .text-\[\#A7B7B0\]\/85,
 html[data-theme="light"] .text-\[\#8fb8a8\] {
   color: #3D524A !important;
+}
+
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A8B8B0\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A7B7B0\] {
+  color: #CBD8D2 !important;
 }
 
 html[data-theme="light"] .text-emerald-300,
@@ -304,8 +309,17 @@ html[data-theme="light"] .text-\[\#E9B86A\] {
   color: #9A5F08 !important;
 }
 
-html[data-theme="light"] .bg-gradient-to-t .text-\[\#E9B86A\] {
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#E9B86A\] {
   color: #E9B86A !important;
+}
+
+/* Keep dark text inside white-overridden buttons/cards nested inside dark gradients */
+html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#102B26\].text-\[\#F5F3EC\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#102B26\] .text-\[\#F5F3EC\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#0b1f1a\].text-\[\#F5F3EC\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#0b1f1a\] .text-\[\#F5F3EC\],
+html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#071411\]\/70.text-\[\#F5F3EC\] {
+  color: #071411 !important;
 }
 
 html[data-theme="light"] .border-\[\#F5F3EC\]\/10,
