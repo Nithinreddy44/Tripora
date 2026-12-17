@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.currency import get_exchange_rates
@@ -19,7 +19,7 @@ from app.integrations.travel_providers import (
     TrainProviderAdapter,
 )
 from app.models.bookings import TravelSearchRecord
-from app.models.geography import Destination
+from app.models.geography import Country, Destination
 from app.models.trips import TravelAlert
 from app.schemas.bookings import (
     ActivitiesSearchIn,
@@ -68,10 +68,7 @@ async def resolve_destination(db: AsyncSession, slug: str) -> Destination:
                 select(Destination)
                 .where(
                     Destination.deleted_at.is_(None),
-                    or_(
-                        Destination.name.ilike(f"%{part}%"),
-                        Destination.region.ilike(f"%{part}%"),
-                    ),
+                    Destination.name.ilike(f"%{part}%"),
                 )
                 .limit(1)
             )
@@ -83,9 +80,10 @@ async def resolve_destination(db: AsyncSession, slug: str) -> Destination:
         india_fallback = (
             await db.execute(
                 select(Destination)
+                .join(Country, Destination.country_id == Country.id)
                 .where(
                     Destination.deleted_at.is_(None),
-                    Destination.country_name.ilike("%India%"),
+                    Country.name.ilike("%India%"),
                 )
                 .limit(1)
             )
@@ -220,7 +218,7 @@ async def run_unified_travel_search(
         SimpleNamespace(
             slug=dest.slug,
             name=display_dest_name,
-            country_name=dest.country_name,
+            country_id=dest.country_id,
             transit_details_json="{}",
         )
         if is_custom_place
