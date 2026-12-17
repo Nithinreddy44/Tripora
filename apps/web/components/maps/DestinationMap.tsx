@@ -355,7 +355,7 @@ export function DestinationMap({
         popupNode.appendChild(p);
       }
 
-      const popup = new maplibregl.Popup({ offset: 14 }).setDOMContent(popupNode);
+      const popup = new maplibregl.Popup({ offset: 14, focusAfterOpen: false }).setDOMContent(popupNode);
 
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();

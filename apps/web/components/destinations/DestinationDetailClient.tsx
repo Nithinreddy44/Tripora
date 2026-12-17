@@ -206,6 +206,19 @@ export function DestinationDetailClient({
   const baseDailyUsd = destination.estimated_daily_budget_usd
     ? Number(destination.estimated_daily_budget_usd)
     : null;
+  const mapMarkers = useMemo(
+    () =>
+      filteredAttractions.map((a) => ({
+        id: a.id,
+        name: a.name,
+        latitude: a.latitude,
+        longitude: a.longitude,
+        category: a.category,
+        subtitle: `${a.category} · ${formatDurationMinutes(a.recommended_duration_minutes)}`,
+      })),
+    [filteredAttractions]
+  );
+
   const activeTierMeta = BUDGET_TIER_CONFIG[budgetTier];
   const dailyEstimateUsd = baseDailyUsd ? Math.round(baseDailyUsd * activeTierMeta.factor) : null;
   const budgetBreakdown = dailyEstimateUsd
@@ -799,14 +812,7 @@ export function DestinationDetailClient({
                 centerLon={selectedAttraction?.longitude ?? destination.longitude}
                 zoom={12}
                 heightClass="h-[460px]"
-                markers={filteredAttractions.map((a) => ({
-                  id: a.id,
-                  name: a.name,
-                  latitude: a.latitude,
-                  longitude: a.longitude,
-                  category: a.category,
-                  subtitle: `${a.category} · ${formatDurationMinutes(a.recommended_duration_minutes)}`,
-                }))}
+                markers={mapMarkers}
                 selectedMarkerId={selectedAttraction?.id ?? null}
                 enableClustering={true}
                 onSelectMarker={(m) => {
