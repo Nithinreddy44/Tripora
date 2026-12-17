@@ -1,5 +1,6 @@
 """Centralized MongoDB Atlas async connection manager using PyMongo AsyncMongoClient."""
 
+import asyncio
 import time
 from typing import Any
 
@@ -12,7 +13,7 @@ from app.core.config import get_settings
 
 logger = structlog.get_logger("tripora.mongodb")
 
-_mongo_client: AsyncMongoClient | None = None
+_mongo_clients: dict[int, AsyncMongoClient] = {}
 
 
 def is_mongo_configured() -> bool:
@@ -21,23 +22,28 @@ def is_mongo_configured() -> bool:
 
 
 def get_mongo_client() -> AsyncMongoClient | None:
-    """Return a singleton AsyncMongoClient when MONGODB_URI is configured."""
-    global _mongo_client
+    """Return an AsyncMongoClient bound to the current running event loop."""
     settings = get_settings()
     uri = (settings.MONGODB_URI or "").strip()
     if not uri:
         return None
-    if _mongo_client is None:
-        _mongo_client = AsyncMongoClient(
+    try:
+        loop_id = id(asyncio.get_running_loop())
+    except RuntimeError:
+        loop_id = 0
+    client = _mongo_clients.get(loop_id)
+    if client is None:
+        client = AsyncMongoClient(
             uri,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=5000,
-            socketTimeoutMS=15000,
+            serverSelectionTimeoutMS=10000,
+            connectTimeoutMS=10000,
+            socketTimeoutMS=20000,
             maxPoolSize=20,
             minPoolSize=1,
             retryWrites=True,
         )
-    return _mongo_client
+        _mongo_clients[loop_id] = client
+    return client
 
 
 def get_mongo_db() -> AsyncDatabase | None:
@@ -82,10 +88,11 @@ async def ping_mongo() -> dict[str, Any]:
 
 
 async def close_mongo() -> None:
-    """Close the MongoDB client cleanly on FastAPI shutdown."""
-    global _mongo_client
-    if _mongo_client is not None:
+    """Close all loop-bound MongoDB clients cleanly on FastAPI shutdown."""
+    clients = list(_mongo_clients.values())
+    _mongo_clients.clear()
+    for client in clients:
         try:
-            await _mongo_client.close()
-        finally:
-            _mongo_client = None
+            await client.close()
+        except Exception:
+            pass
