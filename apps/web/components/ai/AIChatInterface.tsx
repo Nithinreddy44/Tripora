@@ -70,10 +70,14 @@ export function AIChatInterface() {
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [showMapPreview, setShowMapPreview] = useState(false);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length === 0 && !loading) return;
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [messages, loading]);
 
   const loadConversations = useCallback(async () => {
@@ -473,7 +477,7 @@ export function AIChatInterface() {
               </div>
             );
           })()}
-          <div className="flex-1 overflow-y-auto space-y-4 pr-1 mb-4">
+          <div ref={chatScrollRef} className="flex-1 overflow-y-auto space-y-4 pr-1 mb-4">
             {messages.length === 0 ? (
               <div className="flex h-full flex-col justify-center space-y-6 py-6">
                 <div className="max-w-xl space-y-2">
@@ -510,7 +514,6 @@ export function AIChatInterface() {
               ))
             )}
             {loading && <AIResponseLoader />}
-            <div ref={bottomRef} />
           </div>
 
           <ChatComposer
