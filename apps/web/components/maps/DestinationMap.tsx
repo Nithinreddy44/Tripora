@@ -40,37 +40,6 @@ interface DestinationMapProps {
 
 const ENV_STYLE_URL = process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL || "";
 
-const CARTO_VOYAGER_STYLE: maplibregl.StyleSpecification = {
-  version: 8,
-  sources: {
-    carto: {
-      type: "raster",
-      tiles: [
-        "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-      ],
-      tileSize: 256,
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-    },
-  },
-  layers: [
-    {
-      id: "carto-voyager",
-      type: "raster",
-      source: "carto",
-      minzoom: 0,
-      maxzoom: 19,
-    },
-  ],
-};
-
-const PRIMARY_STYLE: string | maplibregl.StyleSpecification =
-  ENV_STYLE_URL && !ENV_STYLE_URL.includes("openfreemap.org")
-    ? ENV_STYLE_URL
-    : CARTO_VOYAGER_STYLE;
-
 const OSM_RASTER_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
@@ -95,6 +64,13 @@ const OSM_RASTER_STYLE: maplibregl.StyleSpecification = {
     },
   ],
 };
+
+const PRIMARY_STYLE: string | maplibregl.StyleSpecification =
+  ENV_STYLE_URL &&
+  !ENV_STYLE_URL.includes("openfreemap.org") &&
+  !ENV_STYLE_URL.includes("cartocdn.com")
+    ? ENV_STYLE_URL
+    : OSM_RASTER_STYLE;
 
 export function DestinationMap({
   centerLat,
