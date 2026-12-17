@@ -23,7 +23,7 @@ export function SearchInput({
   const inputId = id ?? generatedId;
 
   return (
-    <div className={`relative flex items-center rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] ${className}`}>
+    <div className={`relative flex items-center rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] transition-all duration-200 focus-within:border-[#1D7162] focus-within:ring-2 focus-within:ring-[#1D7162]/30 ${className}`}>
       <label htmlFor={inputId} className="visually-hidden">
         {label}
       </label>
@@ -33,7 +33,7 @@ export function SearchInput({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-transparent px-3 py-2.5 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/65 focus:outline-none"
+        className="w-full bg-transparent px-3 py-2.5 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/65 focus:outline-none focus-visible:outline-none"
         {...props}
       />
       {value && (

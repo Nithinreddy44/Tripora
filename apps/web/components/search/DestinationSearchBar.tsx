@@ -199,7 +199,7 @@ export function DestinationSearchBar({
       <form
         onSubmit={handleSubmit}
         role="search"
-        className={`grid gap-2 rounded-xl border border-[#F5F3EC]/18 bg-[#0b1c18] p-2 shadow-lg ${
+        className={`grid gap-2 rounded-xl border border-[#F5F3EC]/18 bg-[#0b1c18] p-2 shadow-lg transition-all duration-200 focus-within:border-[#1D7162] focus-within:ring-2 focus-within:ring-[#1D7162]/30 focus-within:shadow-xl ${
           compact ? "sm:grid-cols-12" : "sm:grid-cols-12"
         }`}
       >
@@ -237,7 +237,7 @@ export function DestinationSearchBar({
               setOpen(true);
             }}
             placeholder="Where to? (e.g. Rameswaram, Kyoto, Jaipur)"
-            className="w-full bg-transparent px-3 py-2 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/65 focus:outline-none"
+            className="w-full bg-transparent px-3 py-2 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/65 focus:outline-none focus-visible:outline-none"
           />
           {query && (
             <button
@@ -268,7 +268,7 @@ export function DestinationSearchBar({
               setDays(e.target.value);
               if (onSearchSubmit) onSearchSubmit(query.trim(), e.target.value);
             }}
-            className="w-full bg-transparent py-2 text-sm text-[#F5F3EC] focus:outline-none cursor-pointer"
+            className="w-full bg-transparent py-2 text-sm text-[#F5F3EC] focus:outline-none focus-visible:outline-none cursor-pointer"
           >
             <option value="all" className="bg-[#0b1c18]">
               Any duration
