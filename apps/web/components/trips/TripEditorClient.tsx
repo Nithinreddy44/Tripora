@@ -501,7 +501,7 @@ export function TripEditorClient({ tripId }: TripEditorClientProps) {
             aria-label="Trip title"
             value={draft.title}
             onChange={(e) => updateDraft({ ...draft, title: e.target.value })}
-            className="w-full max-w-2xl bg-transparent font-heading text-2xl sm:text-3xl font-bold text-[#F5F3EC] focus:outline-none focus:border-b focus:border-[#E9B86A]"
+            className="w-full max-w-2xl bg-transparent font-heading text-2xl sm:text-3xl font-bold text-[#F5F3EC] focus:outline-none focus:border-b focus:border-[#1D7162]"
           />
           <p className="text-xs text-[#A8B8B0]">
             {draft.duration_days} days · {draft.travelers_count} travelers · {draft.pace} pace ·{" "}

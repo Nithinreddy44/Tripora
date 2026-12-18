@@ -60,10 +60,17 @@ p {
   text-wrap: pretty;
 }
 
-/* Focus visibility per WCAG 2.4.7 & Modern Web Guidance */
-:where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #E9B86A;
-  outline-offset: 3px;
+/* Accessible focus visibility without harsh yellow outlines */
+:where(a:any-link, button, [tabindex]):focus-visible {
+  outline: 2px solid rgba(29, 113, 98, 0.6);
+  outline-offset: 2px;
+}
+
+:where(input, select, textarea):focus,
+:where(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: rgba(29, 113, 98, 0.6);
+  box-shadow: 0 0 0 3px rgba(29, 113, 98, 0.14);
 }
 
 /* Accessible skip link */

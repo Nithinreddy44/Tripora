@@ -83,7 +83,7 @@ export function ChatComposer({
         e.preventDefault();
         if (!disabled && value.trim()) onSubmit();
       }}
-      className="flex items-end gap-2 rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/85 p-2.5 focus-within:border-[#E9B86A]"
+      className="flex items-end gap-2 rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/85 p-2.5 focus-within:border-[#1D7162]"
     >
       <label htmlFor="tripora-ai-input" className="sr-only">
         Ask Tripora AI
