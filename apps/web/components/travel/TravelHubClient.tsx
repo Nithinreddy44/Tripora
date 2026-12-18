@@ -25,6 +25,7 @@ import type { DestinationSummary, NormalizedTravelService } from "@tripora/share
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { ServiceResultCard } from "@/components/booking/ServiceResultCard";
+import { TravelVideosSection } from "@/components/ui/TravelVideosSection";
 
 interface TrainResult {
   id: string;
@@ -1036,6 +1037,12 @@ export function TravelHubClient() {
               <p className="text-[11px] text-[#A8B8B0]">{data.cost_estimate.disclaimer}</p>
             </section>
           )}
+
+          {/* Helpful Travel Videos & Short Reels */}
+          <TravelVideosSection
+            placeName={data.destination_name}
+            contextLabel="Trip Route"
+          />
         </div>
       )}
     </div>

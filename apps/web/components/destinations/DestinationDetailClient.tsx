@@ -42,6 +42,7 @@ import { AttractionCard } from "@/components/ui/AttractionCard";
 import { ExperienceCard } from "@/components/ui/ExperienceCard";
 import { EditorialReveal } from "@/components/ui/MotionPrimitives";
 import { TravelRealityViewer } from "@/components/destinations/TravelRealityViewer";
+import { TravelVideosSection } from "@/components/ui/TravelVideosSection";
 import { AddToTripModal } from "@/components/trips/AddToTripModal";
 
 interface WeatherResponse {
@@ -910,6 +911,11 @@ export function DestinationDetailClient({
             />
           </EditorialReveal>
         )}
+
+        {/* Helpful Travel Videos & Short Reels */}
+        <EditorialReveal>
+          <TravelVideosSection placeName={destination.name} contextLabel="Destination" />
+        </EditorialReveal>
 
         {/* Best Experiences */}
         {experiences.length > 0 && (

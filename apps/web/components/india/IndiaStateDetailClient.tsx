@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { DestinationMap, type MapMarkerItem } from "@/components/maps/DestinationMap";
+import { TravelVideosSection } from "@/components/ui/TravelVideosSection";
 
 export interface StateDetailPayload {
   state: {
@@ -473,6 +474,11 @@ export function IndiaStateDetailClient({ initialData }: { initialData: StateDeta
           </div>
         </section>
       ) : null}
+
+      <TravelVideosSection
+        placeName={selectedDistrict ? `${selectedDistrict}, ${initialData.state.name}` : initialData.state.name}
+        contextLabel={selectedDistrict ? "District" : "State"}
+      />
     </div>
   );
 }
