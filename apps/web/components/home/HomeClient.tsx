@@ -545,7 +545,7 @@ export function HomeClient({
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-[#071411] via-[#071411]/45 to-transparent"
                 />
-                <div className="absolute bottom-4 left-4 right-4">
+                <div className="tripora-hero-overlay absolute bottom-4 left-4 right-4">
                   <p className="font-editorial italic text-xs text-[#E9B86A]">{style.subtitle}</p>
                   <h3 className="text-base font-bold text-[#F5F3EC] mt-0.5 flex items-center justify-between">
                     <span>{style.title}</span>
