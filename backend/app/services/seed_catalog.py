@@ -41,6 +41,11 @@ IMAGE_BY_SLUG = {
     "new-york-city-usa": "/images/destinations/nyc.jpg",
     "cusco-machu-picchu-peru": "/images/destinations/machupicchu.jpg",
     "queenstown-new-zealand": "/images/destinations/queenstown.jpg",
+    "rishikesh-india": "/images/destinations/rishikesh.jpg",
+    "manali-india": "/images/destinations/manali.jpg",
+    "andaman-havelock-india": "/images/destinations/andaman.jpg",
+    "tirupati-india": "/images/destinations/tirupati.jpg",
+    "araku-vizag-india": "/images/destinations/araku.jpg",
 }
 
 TRANSIT_UPDATES_EXISTING = {
@@ -709,6 +714,161 @@ NEW_GLOBAL_DESTINATIONS = [
             ("abbey-falls-madikeri", "Abbey Falls", "nature", "Cascading Western Ghats waterfall tucked inside private coffee and spice estates.", 12.4586, 75.7168, 75),
             ("rajas-seat-madikeri", "Raja's Seat", "nature", "Hilltop garden pavilion overlooking layered Kodagu valleys at sunrise and sunset.", 12.4150, 75.7380, 60),
             ("namdroling-monastery-bylakuppe", "Namdroling Monastery (Golden Temple)", "spiritual", "Serene Tibetan Buddhist monastery complex near Kushalnagar with ornate golden murals.", 12.4326, 75.9675, 90),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="rishikesh-india",
+        name="Rishikesh",
+        region_name="Uttarakhand",
+        tagline="Ganga white-water rafting, suspension bridges, and Himalayan yoga ashrams.",
+        summary="Where the emerald Ganges leaves the Shivalik foothills, Rishikesh pairs Grade III–IV river rafting and bungee jumping in Shivpuri with serene evening Ganga Aarti and riverside ashrams.",
+        latitude=30.0869,
+        longitude=78.2676,
+        days_min=2,
+        days_max=4,
+        best_season="September – November & February – May",
+        budget_usd=42.0,
+        styles=["adventure", "spiritual", "nature"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Jolly Grant Airport, Dehradun", "hub_code": "DED", "summary": "Closest domestic airport 20 km west with daily flights from Delhi, Mumbai, Bengaluru, and Jaipur.", "estimated_transfer": "35 min taxi or shuttle to Tapovan / Laxman Jhula"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Yog Nagari Rishikesh & Haridwar Junction", "hub_code": "YNRK / HW", "summary": "Shatabdi, Vande Bharat, and overnight expresses into Haridwar (24 km) and direct trains to Rishikesh.", "estimated_transfer": "40 min Vikram auto or bus from Haridwar"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Rishikesh ISBT & Nepali Farm", "hub_code": "UTC", "summary": "Frequent Uttarakhand Transport AC Volvo & express buses from Delhi ISBT Kashmere Gate (5–6h).", "estimated_transfer": "Direct local autos to Tapovan & Ram Jhula"},
+            ],
+            "local_notes": "Book river rafting only with licensed Uttarakhand Tourism operators and avoid monsoon rafting closures (July–August).",
+        },
+        attractions=[
+            ("shivpuri-river-rafting", "Shivpuri Ganga River Rafting", "adventure", "Official 16 km white-water rafting stretch with Roller Coaster and Golf Course rapids.", 30.1384, 78.3894, 180),
+            ("laxman-jhula-ram-jhula", "Ram Jhula & Tapovan Riverfront", "spiritual", "Iconic pedestrian suspension bridge linking Swarg Ashram temples, cafes, and yoga halls.", 30.1235, 78.3145, 90),
+            ("triveni-ghat-ganga-aarti", "Triveni Ghat Ganga Aarti", "spiritual", "Revered riverfront confluence hosting sunset diya lamps and devotional chants.", 30.1038, 78.2995, 75),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="manali-india",
+        name="Manali & Solang Valley",
+        region_name="Himachal Pradesh",
+        tagline="Snow sports, paragliding ridges, and high-altitude Atal Tunnel valleys.",
+        summary="Set along the Beas River in Kullu Valley, Manali is India's classic alpine base for Solang Valley paragliding, winter skiing, cedar-forest temples, and road trips through the Atal Tunnel.",
+        latitude=32.2432,
+        longitude=77.1892,
+        days_min=3,
+        days_max=5,
+        best_season="March – June & December – February (Snow)",
+        budget_usd=50.0,
+        styles=["adventure", "nature", "culture"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Kullu–Manali Airport, Bhuntar", "hub_code": "KUU", "summary": "Regional Himalayan airport 50 km south with flights from Delhi and Chandigarh.", "estimated_transfer": "1.5h scenic valley drive to Manali Mall Road"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Chandigarh Junction (Nearest Broad Gauge)", "hub_code": "CDG", "summary": "Vande Bharat and Shatabdi trains from New Delhi connect to overnight highway coaches into Kullu–Manali.", "estimated_transfer": "7–8h mountain highway drive from Chandigarh"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Manali HRTC Bus Stand", "hub_code": "HRTC", "summary": "Overnight HRTC Himsuta Volvo coaches directly from Delhi ISBT Kashmere Gate and Chandigarh.", "estimated_transfer": "Central Mall Road arrival"},
+            ],
+            "local_notes": "Check Rohtang/Atal Tunnel weather advisories in winter and use licensed adventure operators in Solang Valley.",
+        },
+        attractions=[
+            ("solang-valley-adventure", "Solang Valley Paragliding & Snow Point", "adventure", "High-meadow adventure hub offering tandem paragliding, ropeway rides, zorbing, and winter skiing.", 32.3161, 77.1574, 180),
+            ("hadimba-devi-temple-manali", "Hadimba Devi Cedar Temple", "heritage", "1553 pagoda-roofed wooden shrine nestled inside ancient Dhungri deodar forest.", 32.2484, 77.1807, 60),
+            ("atal-tunnel-sissu", "Atal Tunnel & Sissu Waterfall", "nature", "9 km Himalayan engineering marvel opening into Lahaul's dramatic glacial valley and Sissu lake.", 32.4785, 77.1318, 180),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="andaman-havelock-india",
+        name="Andaman & Havelock",
+        region_name="Andaman and Nicobar Islands",
+        tagline="Coral reef scuba diving, turquoise lagoons, and island heritage.",
+        summary="In the Bay of Bengal, Sri Vijaya Puram and Swaraj Dweep (Havelock Island) offer PADI-certified scuba diving, sea walking, kayaking through mangroves, and Asia's cleanest white-sand beaches.",
+        latitude=11.9761,
+        longitude=92.9876,
+        days_min=4,
+        days_max=6,
+        best_season="November – April",
+        budget_usd=68.0,
+        styles=["beaches", "adventure", "nature"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Veer Savarkar International Airport", "hub_code": "IXZ", "summary": "Direct flights from Chennai, Kolkata, Bengaluru, Hyderabad, and New Delhi.", "estimated_transfer": "15 min cab to Haddo Jetty for Swaraj Dweep ferries"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Inter-Island Catamaran Ferries (No Rail)", "hub_code": "DSS / MAKRUZZ", "summary": "Island archipelago with no rail; Makruzz, Nautika, and Govt. ferries connect Port Blair, Havelock, and Neil Island.", "estimated_transfer": "90-min high-speed catamaran crossing"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "STS Island Buses & Jetty Shuttles", "hub_code": "STS", "summary": "State Transport buses and auto-rickshaws connect Havelock Jetty, Govind Nagar, and Radhanagar Beach.", "estimated_transfer": "Book ferry seats in advance during Dec–Jan"},
+            ],
+            "local_notes": "Keep printed ferry tickets and valid photo ID handy at island jetties; mobile data can be patchy on outer reefs.",
+        },
+        attractions=[
+            ("radhanagar-beach-havelock", "Radhanagar Beach (Swaraj Dweep)", "beaches", "Blue Flag-certified crescent beach framed by coastal rainforest and calm sunset swells.", 11.9845, 92.9508, 150),
+            ("elephant-beach-scuba-snorkelling", "Elephant Beach Scuba & Water Sports", "adventure", "Shallow coral reef lagoon famous for beginner scuba diving, snorkelling, and sea walking.", 11.9936, 92.9442, 180),
+            ("cellular-jail-port-blair", "Cellular Jail National Memorial", "heritage", "Historic colonial-era freedom struggle memorial in Sri Vijaya Puram with evening light-and-sound show.", 11.6742, 92.7478, 120),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="tirupati-india",
+        name="Tirupati & Tirumala",
+        region_name="Andhra Pradesh",
+        tagline="Sacred Seven Hills pilgrimage shrine, waterfalls, and Vijayanagara forts.",
+        summary="Nestled beside the Seshachalam Biosphere hills in southern Andhra Pradesh, Tirupati welcomes millions of pilgrims to Tirumala while offering Talakona rainforest waterfalls and Chandragiri Fort.",
+        latitude=13.6288,
+        longitude=79.4192,
+        days_min=2,
+        days_max=3,
+        best_season="September – March",
+        budget_usd=36.0,
+        styles=["spiritual", "heritage", "nature"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Tirupati International Airport", "hub_code": "TIR", "summary": "Direct flights from Hyderabad, Bengaluru, Chennai, Vijayawada, and New Delhi.", "estimated_transfer": "25 min cab or APSRTC shuttle to Tirupati town"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Tirupati Main & Renigunta Junction", "hub_code": "TPTY / RU", "summary": "Vande Bharat, Tirumala Express, and major South-Central rail links across India.", "estimated_transfer": "Walkable to APSRTC Central Bus Stand for Tirumala ghat buses"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Tirupati Central Bus Stand (APSRTC)", "hub_code": "APSRTC", "summary": "Continuous APSRTC Sapthagiri ghat buses climbing to Tirumala every few minutes, plus interstate coaches.", "estimated_transfer": "45-min scenic ghat ascent to Tirumala"},
+            ],
+            "local_notes": "Pre-book Darshan slots on the official TTD portal (ttdevasthanams.ap.gov.in) well ahead of travel.",
+        },
+        attractions=[
+            ("tirumala-venkateswara-temple", "Sri Venkateswara Swamy Temple, Tirumala", "spiritual", "Ancient hilltop Dravidian temple atop the seven Seshachalam peaks.", 13.6833, 79.3472, 240),
+            ("talakona-waterfalls-tirupati", "Talakona Waterfall & Forest Reserve", "nature", "Andhra Pradesh's highest waterfall (82 m) inside Seshachalam Biosphere Reserve.", 13.8124, 79.1984, 150),
+            ("chandragiri-fort-tirupati", "Chandragiri Fort & Raja Mahal", "heritage", "11th-century hill fort and Indo-Saracenic palace museum of the Vijayanagara rulers.", 13.5847, 79.3186, 90),
+        ],
+    ),
+    build_india_destination_entry(
+        slug="araku-vizag-india",
+        name="Visakhapatnam & Araku Valley",
+        region_name="Andhra Pradesh",
+        tagline="Rushikonda surf beaches, limestone caves, and Eastern Ghats coffee valleys.",
+        summary="Connecting the Bay of Bengal coast with the misty Alluri Sitharama Raju highlands, Vizag & Araku combine Rushikonda water sports and coastal museums with Borra Caves and tribal coffee estates.",
+        latitude=17.6868,
+        longitude=83.2185,
+        days_min=3,
+        days_max=4,
+        best_season="October – March",
+        budget_usd=44.0,
+        styles=["nature", "beaches", "adventure"],
+        transit={
+            "flights": [
+                {"mode": "Flight", "hub_name": "Visakhapatnam International Airport", "hub_code": "VTZ", "summary": "Frequent flights from Hyderabad, Bengaluru, Chennai, Delhi, Kolkata, and Singapore.", "estimated_transfer": "25 min cab to Beach Road & Railway Station"},
+            ],
+            "trains": [
+                {"mode": "Train", "hub_name": "Visakhapatnam Junction (Vistadome to Araku)", "hub_code": "VSKP", "summary": "Vande Bharat and coastal expresses from Hyderabad/Chennai, plus the glass-roofed Vistadome train through 58 tunnels to Araku.", "estimated_transfer": "4h scenic ghat rail journey to Araku Valley"},
+            ],
+            "buses": [
+                {"mode": "Bus", "hub_name": "Dwaraka Bus Station (APSRTC)", "hub_code": "APSRTC", "summary": "APSRTC Amaravati & Indra AC coaches across Andhra Pradesh and Telangana, plus hill buses to Paderu & Araku.", "estimated_transfer": "Direct local buses to Rushikonda & Kailasagiri"},
+            ],
+            "local_notes": "Book the Visakhapatnam–Araku Vistadome coach early on IRCTC for panoramic Eastern Ghats tunnel views.",
+        },
+        attractions=[
+            ("rushikonda-beach-water-sports", "Rushikonda Beach Water Sports & Surf", "adventure", "Blue Flag coastal bay offering surfing lessons, kayaking, speedboats, and jet skiing.", 17.7824, 83.3853, 150),
+            ("borra-caves-araku", "Borra Caves & Ananthagiri Coffee Hills", "nature", "Million-year-old karst limestone caverns with stalactite formations en route to Araku.", 18.2804, 83.0389, 120),
+            ("rk-beach-submarine-museum", "RK Beach & INS Kursura Submarine Museum", "heritage", "Decommissioned Indian Navy submarine museum set right on Visakhapatnam's waterfront.", 17.7172, 83.3302, 90),
         ],
     ),
 ]
