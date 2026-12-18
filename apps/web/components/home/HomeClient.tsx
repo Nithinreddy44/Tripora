@@ -1,17 +1,25 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import {
   ArrowRight,
   ArrowUpRight,
+  Building2,
+  Bus,
+  Calendar,
   Clock,
+  Compass,
   Navigation,
+  Plane,
+  Play,
   Send,
+  Train,
 } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
@@ -145,13 +153,70 @@ const SAMPLE_ITINERARY_DAYS = [
   },
 ];
 
+const TRAVEL_STORIES = [
+  {
+    tag: "Adventure · Rafting",
+    title: "Rishikesh Rapids",
+    subtitle: "Grade III–IV Ganga rafting & Tapovan",
+    image: "/images/destinations/rishikesh.jpg",
+    href: "/destinations/rishikesh-india",
+  },
+  {
+    tag: "Alpine · Snow",
+    title: "Manali & Solang",
+    subtitle: "Paragliding ridges & Atal Tunnel",
+    image: "/images/destinations/manali.jpg",
+    href: "/destinations/manali-india",
+  },
+  {
+    tag: "Island · Scuba",
+    title: "Andaman Reefs",
+    subtitle: "Swaraj Dweep coral lagoons",
+    image: "/images/destinations/andaman.jpg",
+    href: "/destinations/andaman-havelock-india",
+  },
+  {
+    tag: "Water Sports · Hills",
+    title: "Vizag & Araku",
+    subtitle: "Rushikonda surf & Borra Caves",
+    image: "/images/destinations/araku.jpg",
+    href: "/destinations/araku-vizag-india",
+  },
+  {
+    tag: "Sacred · Hills",
+    title: "Tirupati Seven Hills",
+    subtitle: "Tirumala shrine & Talakona Falls",
+    image: "/images/destinations/tirupati.jpg",
+    href: "/destinations/tirupati-india",
+  },
+];
+
+const SPOT_FILTERS = [
+  { id: "popular", label: "Popular" },
+  { id: "india", label: "India" },
+  { id: "adventure", label: "Adventure & Sports" },
+  { id: "beaches", label: "Beaches & Islands" },
+  { id: "spiritual", label: "Spiritual & Heritage" },
+] as const;
+
+function getHomeQuickDates(): { dep: string; ret: string } {
+  const now = new Date();
+  const d1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const d2 = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate() + 4);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return { dep: fmt(d1), ret: fmt(d2) };
+}
+
 export function HomeClient({
   initialDestinations,
 }: {
   initialDestinations: DestinationSummary[];
 }) {
+  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const { formatMoney, t } = useLocale();
+  const quickDates = useMemo(() => getHomeQuickDates(), []);
 
   const [selectedDest, setSelectedDest] = useState<DestinationSummary | null>(
     () => initialDestinations[0] ?? null
@@ -160,6 +225,47 @@ export function HomeClient({
     "earth" | "continent" | "country" | "region" | "destination"
   >("earth");
   const [previewDay, setPreviewDay] = useState(0);
+  const [spotFilter, setSpotFilter] = useState<(typeof SPOT_FILTERS)[number]["id"]>("popular");
+
+  // Dynamic Quick-Trip Search Widget
+  const [quickMode, setQuickMode] = useState<"all" | "trains" | "stays" | "flights">("all");
+  const [quickOrigin, setQuickOrigin] = useState("Hyderabad, Telangana");
+  const [quickDestSlug, setQuickDestSlug] = useState(
+    () => initialDestinations[0]?.slug || "rameswaram-india"
+  );
+  const [quickDep, setQuickDep] = useState(quickDates.dep);
+  const [quickRet, setQuickRet] = useState(quickDates.ret);
+
+  const filteredSpots = useMemo(() => {
+    if (spotFilter === "popular") return initialDestinations.slice(0, 8);
+    if (spotFilter === "india") {
+      return initialDestinations
+        .filter((d) => d.country_name.toLowerCase().includes("india"))
+        .slice(0, 8);
+    }
+    if (spotFilter === "adventure") {
+      return initialDestinations
+        .filter((d) => {
+          const styles = (d.travel_styles || []).join(" ").toLowerCase();
+          return styles.includes("adventure") || styles.includes("nature");
+        })
+        .slice(0, 8);
+    }
+    if (spotFilter === "beaches") {
+      return initialDestinations
+        .filter((d) => {
+          const styles = (d.travel_styles || []).join(" ").toLowerCase();
+          return styles.includes("beach") || styles.includes("coast");
+        })
+        .slice(0, 8);
+    }
+    return initialDestinations
+      .filter((d) => {
+        const styles = (d.travel_styles || []).join(" ").toLowerCase();
+        return styles.includes("spiritual") || styles.includes("heritage");
+      })
+      .slice(0, 8);
+  }, [initialDestinations, spotFilter]);
 
   // Interactive AI Planner Preview state (connects to real /api/v1/assistant/chat)
   const [aiPrompt, setAiPrompt] = useState(
@@ -505,13 +611,149 @@ export function HomeClient({
               href="/explore"
               className="inline-flex items-center gap-2 rounded-full bg-[#102B26] px-4 py-2 text-xs font-semibold text-[#F5F3EC] hover:bg-[#1D7162]"
             >
-              Browse all 17 destinations
+              Browse all {initialDestinations.length}+ destinations
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
+          {/* Floating Quick-Trip Search Bar (Trains, Stays, Flights, Full Trip) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const qs = new URLSearchParams({
+                destination: quickDestSlug,
+                origin: quickOrigin,
+                departureDate: quickDep,
+                returnDate: quickRet,
+              });
+              if (quickMode === "stays") {
+                router.push(`/stays?destination=${encodeURIComponent(quickDestSlug)}`);
+                return;
+              }
+              if (quickMode === "flights") {
+                router.push(`/flights`);
+                return;
+              }
+              router.push(`/travel?${qs.toString()}`);
+            }}
+            className="rounded-2xl border border-[#102B26]/12 bg-white p-4 sm:p-5 shadow-[0_14px_34px_-18px_rgba(16,43,38,0.22)] space-y-3.5"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: "all", label: "Complete Trip", icon: Compass },
+                  { id: "trains", label: "Trains & Buses", icon: Train },
+                  { id: "stays", label: "Hostels & Stays", icon: Building2 },
+                  { id: "flights", label: "Flights", icon: Plane },
+                ] as const
+              ).map((m) => {
+                const Icon = m.icon;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setQuickMode(m.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      quickMode === m.id
+                        ? "bg-[#102B26] text-[#F5F3EC]"
+                        : "bg-[#F5F3EC] text-[#3D524A] hover:text-[#071411]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
+              <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
+                <span>From City</span>
+                <input
+                  type="text"
+                  value={quickOrigin}
+                  onChange={(e) => setQuickOrigin(e.target.value)}
+                  className="w-full rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] px-3 py-2 text-sm text-[#071411]"
+                  placeholder="Hyderabad, Telangana"
+                />
+              </label>
+
+              <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
+                <span>Destination</span>
+                <select
+                  value={quickDestSlug}
+                  onChange={(e) => setQuickDestSlug(e.target.value)}
+                  className="w-full rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] px-3 py-2 text-sm text-[#071411]"
+                >
+                  {initialDestinations.map((d) => (
+                    <option key={d.slug} value={d.slug}>
+                      {d.name}, {d.country_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3 w-3" /> Depart
+                </span>
+                <input
+                  type="date"
+                  value={quickDep}
+                  onChange={(e) => setQuickDep(e.target.value)}
+                  className="w-full rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] px-3 py-2 text-sm text-[#071411]"
+                />
+              </label>
+
+              <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3 w-3" /> Return
+                </span>
+                <input
+                  type="date"
+                  value={quickRet}
+                  onChange={(e) => setQuickRet(e.target.value)}
+                  className="w-full rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] px-3 py-2 text-sm text-[#071411]"
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E9B86A] px-5 py-2.5 text-sm font-semibold text-[#071411] hover:bg-[#f0c67e] cursor-pointer"
+              >
+                <Bus className="h-4 w-4" aria-hidden="true" />
+                Search Journey
+              </button>
+            </div>
+          </form>
+
+          {/* Travelers Spot Interactive Filter Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Travelers Spot categories">
+              {SPOT_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={spotFilter === f.id}
+                  onClick={() => setSpotFilter(f.id)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    spotFilter === f.id
+                      ? "bg-[#1D7162] text-[#FFFFFF]"
+                      : "border border-[#102B26]/15 bg-white text-[#3D524A] hover:border-[#1D7162]"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-[#475569]">
+              Showing {filteredSpots.length} verified spots
+            </span>
+          </div>
+
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {initialDestinations.slice(0, 8).map((dest) => (
+            {filteredSpots.map((dest) => (
               <DestinationCard key={dest.id} destination={dest} tone="ivory" />
             ))}
           </div>
@@ -554,6 +796,55 @@ export function HomeClient({
                 </div>
               </Link>
             ))}
+          </div>
+
+          {/* Vertical Travel Stories & Adventure Reels Strip */}
+          <div className="pt-6 space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#E9B86A]">
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  Travel Stories &amp; Reels
+                </p>
+                <h3 className="mt-1 font-heading text-xl sm:text-2xl font-bold text-[#F5F3EC]">
+                  India&apos;s Top Tourist &amp; Adventure Spots
+                </h3>
+              </div>
+              <Link href="/india" className="text-xs font-semibold text-[#E9B86A] hover:underline">
+                Explore All 28 States &amp; 8 UTs →
+              </Link>
+            </div>
+
+            <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+              {TRAVEL_STORIES.map((story) => (
+                <Link
+                  key={story.title}
+                  href={story.href}
+                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-[#F5F3EC]/12 bg-[#071411]"
+                >
+                  <Image
+                    src={story.image}
+                    alt={story.title}
+                    fill
+                    sizes="(max-width: 768px) 50vw, 20vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#071411] via-[#071411]/35 to-transparent"
+                  />
+                  <div className="tripora-hero-overlay absolute inset-x-0 bottom-0 p-4 space-y-1">
+                    <span className="inline-block rounded-full bg-[#E9B86A] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#071411]">
+                      {story.tag}
+                    </span>
+                    <h4 className="font-heading text-base font-bold text-[#F5F3EC]">
+                      {story.title}
+                    </h4>
+                    <p className="text-[11px] text-[#CBD8D2] line-clamp-2">{story.subtitle}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>

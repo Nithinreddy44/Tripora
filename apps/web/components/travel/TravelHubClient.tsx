@@ -738,6 +738,65 @@ export function TravelHubClient() {
             </div>
           )}
 
+          {/* Live Trip Summary Card */}
+          <section
+            aria-label="Trip summary"
+            className="rounded-3xl border border-[#E9B86A]/35 bg-[#102B26]/80 p-5 sm:p-6 grid gap-5 lg:grid-cols-12 items-center"
+          >
+            <div className="lg:col-span-7 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E9B86A]">
+                Live Trip Summary · {data.is_round_trip ? "Round-Trip" : "One-Way"}
+              </p>
+              <h2 className="font-heading text-xl sm:text-2xl font-bold text-[#F5F3EC]">
+                {data.origin_query} → {data.destination_name}
+              </h2>
+              <div className="flex flex-wrap gap-3 text-xs text-[#A8B8B0]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5F3EC]/15 bg-[#071411] px-3 py-1">
+                  <Calendar className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+                  {data.departure_date}
+                  {data.return_date ? ` → ${data.return_date}` : ""}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5F3EC]/15 bg-[#071411] px-3 py-1">
+                  <Users className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+                  {data.travelers_total} Travelers · {rooms} Room{rooms > 1 ? "s" : ""}
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab("trains")}
+                className="rounded-2xl border border-[#F5F3EC]/12 bg-[#071411] p-3 text-left hover:border-[#E9B86A] cursor-pointer"
+              >
+                <p className="text-[10px] uppercase tracking-wider text-[#A8B8B0]">Trains &amp; Buses</p>
+                <p className="mt-1 font-heading text-base font-bold text-[#F5F3EC]">
+                  {data.outbound_trains.length + data.outbound_buses.length} Routes
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("stays")}
+                className="rounded-2xl border border-[#F5F3EC]/12 bg-[#071411] p-3 text-left hover:border-[#E9B86A] cursor-pointer"
+              >
+                <p className="text-[10px] uppercase tracking-wider text-[#A8B8B0]">Stays Found</p>
+                <p className="mt-1 font-heading text-base font-bold text-[#F5F3EC]">
+                  {data.stays.length} Options
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("cost")}
+                className="rounded-2xl border border-[#E9B86A]/35 bg-[#071411] p-3 text-left hover:border-[#E9B86A] cursor-pointer"
+              >
+                <p className="text-[10px] uppercase tracking-wider text-[#A8B8B0]">Est. Total</p>
+                <p className="mt-1 font-heading text-base font-bold text-[#E9B86A]">
+                  {data.cost_estimate.currency} {data.cost_estimate.estimated_total.toLocaleString()}
+                </p>
+              </button>
+            </div>
+          </section>
+
           {/* Explainable Recommendations */}
           {data.recommendations.length > 0 && activeTab === "all" && (
             <section className="grid gap-4 md:grid-cols-2">
