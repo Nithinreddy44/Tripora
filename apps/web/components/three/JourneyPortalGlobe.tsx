@@ -71,12 +71,12 @@ export function JourneyPortalGlobe({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-12 rounded-full bg-[radial-gradient(circle,rgba(29,113,98,0.22)_0%,rgba(23,59,85,0.14)_50%,transparent_75%)] blur-2xl"
+        className="pointer-events-none absolute inset-12 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.18)_0%,rgba(23,59,85,0.12)_50%,transparent_75%)] blur-2xl"
       />
       {/* 3D Ground Contact Shadow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 left-1/2 h-12 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(7,20,17,0.38)_0%,rgba(7,20,17,0.14)_50%,transparent_78%)] blur-xl"
+        className="pointer-events-none absolute bottom-14 left-1/2 h-10 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(7,20,17,0.32)_0%,rgba(7,20,17,0.10)_50%,transparent_78%)] blur-xl"
       />
 
       {showInteractive3D ? (
@@ -157,7 +157,7 @@ export function JourneyPortalGlobe({
       )}
 
       {selected && (
-        <div className="tripora-glass absolute bottom-2 left-3 right-3 sm:left-auto sm:right-2 sm:w-[325px] z-20 rounded-xl p-3.5 shadow-[0_20px_44px_-16px_rgba(7,20,17,0.45)]">
+        <div className="tripora-glass absolute bottom-1 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[370px] z-20 rounded-xl p-3.5 shadow-[0_20px_44px_-16px_rgba(7,20,17,0.45)]">
           <div className="flex items-center gap-3.5">
             {selected.hero_image_url && (
               <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-[#F5F3EC]/15">

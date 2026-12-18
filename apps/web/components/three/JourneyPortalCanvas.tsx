@@ -261,7 +261,7 @@ function AtmosphereGlow({ radius }: { radius: number }) {
   const shader = useMemo(
     () => ({
       uniforms: {
-        glowColor: { value: new THREE.Color("#2ebfa5") },
+        glowColor: { value: new THREE.Color("#38bdf8") },
       },
       vertexShader: `
         varying vec3 vNormal;
@@ -274,8 +274,8 @@ function AtmosphereGlow({ radius }: { radius: number }) {
         uniform vec3 glowColor;
         varying vec3 vNormal;
         void main() {
-          float intensity = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-          gl_FragColor = vec4(glowColor, 1.0) * intensity * 0.95;
+          float intensity = pow(0.64 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.0);
+          gl_FragColor = vec4(glowColor, 1.0) * intensity * 0.85;
         }
       `,
     }),
@@ -363,11 +363,36 @@ function GlobeScene({
 }) {
   const earthGroupRef = useRef<THREE.Group>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
-  const earthTexture = useMemo(() => createRealisticEarthTexture(), []);
+  const fallbackTexture = useMemo(() => createRealisticEarthTexture(), []);
+  const [satelliteTexture, setSatelliteTexture] = useState<THREE.Texture | null>(null);
   const reliefMaps = useMemo(() => createEarthReliefMaps(), []);
   const cloudsTexture = useMemo(() => createCloudsTexture(), []);
   const { camera } = useThree();
   const targetCamPos = useRef<THREE.Vector3 | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      "/textures/earth-day.jpg",
+      (tex) => {
+        if (!active) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        setSatelliteTexture(tex);
+      },
+      undefined,
+      () => {}
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const earthTexture = satelliteTexture ?? fallbackTexture;
 
   useEffect(() => {
     const initial = latLonToVector3(18, 76, 9.8);
@@ -412,13 +437,14 @@ function GlobeScene({
 
   useEffect(() => {
     return () => {
-      earthTexture.dispose();
+      fallbackTexture.dispose();
+      satelliteTexture?.dispose();
       reliefMaps.bumpMap.dispose();
       reliefMaps.roughnessMap.dispose();
       cloudsTexture.dispose();
       starGeo.dispose();
     };
-  }, [earthTexture, reliefMaps, cloudsTexture, starGeo]);
+  }, [fallbackTexture, satelliteTexture, reliefMaps, cloudsTexture, starGeo]);
 
   useFrame((_, delta) => {
     if (!paused) {
@@ -452,40 +478,40 @@ function GlobeScene({
     }
   });
 
-  const radius = 2.05;
+  const radius = 1.92;
 
   return (
     <>
-      <ambientLight intensity={0.42} color="#cde6de" />
-      <hemisphereLight args={["#9ee8d8", "#040d0a", 0.45]} />
-      <directionalLight position={[8, 4.5, 5.5]} intensity={2.7} color="#fff4db" />
-      <pointLight position={[-7, -3, -5]} intensity={1.35} color="#2ebfa5" />
+      <ambientLight intensity={0.68} color="#e6f4fa" />
+      <hemisphereLight args={["#e0f2fe", "#0c2238", 0.55]} />
+      <directionalLight position={[8, 4.5, 6]} intensity={2.4} color="#fff7e6" />
+      <pointLight position={[-6, -2.5, -5]} intensity={0.9} color="#38bdf8" />
 
       <points geometry={starGeo}>
-        <pointsMaterial size={0.04} color="#F5F3EC" transparent opacity={0.45} />
+        <pointsMaterial size={0.035} color="#F5F3EC" transparent opacity={0.35} />
       </points>
 
-      <group ref={earthGroupRef} position={[0, 0.16, 0]}>
-        {/* Realistic Natural Earth Sphere with ocean specular & landmass bump relief */}
+      <group ref={earthGroupRef} position={[0, 0.34, 0]}>
+        {/* Photorealistic NASA Blue Marble 3D Earth with ocean specular & landmass bump relief */}
         <mesh>
           <sphereGeometry args={[radius, 72, 72]} />
           <meshStandardMaterial
             map={earthTexture}
             bumpMap={reliefMaps.bumpMap}
-            bumpScale={0.055}
+            bumpScale={0.045}
             roughnessMap={reliefMaps.roughnessMap}
-            roughness={0.92}
-            metalness={0.18}
+            roughness={0.88}
+            metalness={0.12}
           />
         </mesh>
 
         {/* Subtle rotating cloud sphere */}
-        <mesh ref={cloudsRef} scale={1.015}>
+        <mesh ref={cloudsRef} scale={1.016}>
           <sphereGeometry args={[radius, 56, 56]} />
           <meshStandardMaterial
             map={cloudsTexture}
             transparent
-            opacity={0.75}
+            opacity={0.45}
             depthWrite={false}
             roughness={1}
           />
@@ -532,14 +558,14 @@ function GlobeScene({
                 <meshBasicMaterial color={isSelected ? "#FFFFFF" : "#E9B86A"} />
               </mesh>
               {showLabel && (
-                <Html distanceFactor={7.0} position={[0, 0.12, 0]} zIndexRange={[10, 0]}>
+                <Html distanceFactor={6.2} position={[0, 0.11, 0]} zIndexRange={[10, 0]}>
                   <button
                     type="button"
                     onClick={() => onSelect(dest)}
-                    className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold backdrop-blur-md transition-all hover:scale-105 cursor-pointer shadow-md ${
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md transition-all hover:scale-105 cursor-pointer shadow-md ${
                       isSelected
                         ? "bg-[#E9B86A] text-[#071411] shadow-[0_0_16px_rgba(233,184,106,0.55)]"
-                        : "bg-[#071411]/85 text-[#F5F3EC] border border-[#E9B86A]/45 hover:border-[#E9B86A]"
+                        : "bg-[#071411]/85 text-[#F5F3EC] border border-[#F5F3EC]/25 hover:border-[#E9B86A]"
                     }`}
                   >
                     {dest.name}
