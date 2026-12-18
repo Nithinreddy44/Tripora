@@ -437,13 +437,42 @@ async def ensure_seed_data(db: AsyncSession) -> None:
         asset = MediaAsset(
             url=url,
             alt_text=alt,
-            attribution="Tripora Editorial Artwork (Seed Reference)",
+            attribution="Wikimedia Commons / Tripora Verified Media",
             licence_id=cc_licence.id,
             data_source_id=seed_source.id,
         )
         db.add(asset)
         existing_assets[url] = asset
         return asset
+
+    # Sync authentic destination hero images for any already-seeded destinations
+    all_seeded_dests = (await db.execute(select(Destination))).scalars().all()
+    for d_row in all_seeded_dests:
+        target_url = IMAGE_BY_SLUG.get(d_row.slug)
+        if not target_url:
+            continue
+        target_asset = get_or_create_asset(target_url, f"{d_row.name} scenic photograph")
+        await db.flush()
+        primary_img = (
+            await db.execute(
+                select(DestinationImage).where(
+                    DestinationImage.destination_id == d_row.id,
+                    DestinationImage.is_hero.is_(True),
+                )
+            )
+        ).scalar_one_or_none()
+        if primary_img:
+            if primary_img.media_asset_id != target_asset.id:
+                primary_img.media_asset_id = target_asset.id
+        else:
+            db.add(
+                DestinationImage(
+                    destination_id=d_row.id,
+                    media_asset_id=target_asset.id,
+                    sort_order=1,
+                    is_hero=True,
+                )
+            )
 
     # Insert any new global destinations from seed_catalog
     for item in NEW_GLOBAL_DESTINATIONS:

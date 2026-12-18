@@ -25,14 +25,14 @@ import { DestinationSearchBar } from "@/components/search/DestinationSearchBar";
 gsap.registerPlugin(ScrollTrigger);
 
 const TRAVEL_STYLES = [
-  { slug: "beaches", title: "Beaches", subtitle: "Coral sandbars & coves", image: "/images/destinations/amalfi.png" },
-  { slug: "adventure", title: "Mountains & Adventure", subtitle: "Alpine passes & ridges", image: "/images/destinations/kyoto.png" },
+  { slug: "beaches", title: "Beaches", subtitle: "Coral sandbars & coves", image: "/images/destinations/goa.jpg" },
+  { slug: "adventure", title: "Mountains & Adventure", subtitle: "Alpine passes & ridges", image: "/images/destinations/interlaken.jpg" },
   { slug: "culture", title: "Culture", subtitle: "Living traditions & markets", image: "/images/destinations/jaipur.png" },
-  { slug: "heritage", title: "History", subtitle: "Fortresses & ancient stone", image: "/images/destinations/jaipur.png" },
-  { slug: "spiritual", title: "Spiritual", subtitle: "Sacred corridors & shrines", image: "/images/destinations/rameswaram.png" },
-  { slug: "nature", title: "Nature", subtitle: "Forests, valleys & lagoons", image: "/images/destinations/kyoto.png" },
-  { slug: "beaches", title: "Coasts & Islands", subtitle: "Bridges & two-ocean tips", image: "/images/destinations/rameswaram.png" },
-  { slug: "culture", title: "Food & Experiences", subtitle: "Coastal thalis & street stalls", image: "/images/destinations/amalfi.png" },
+  { slug: "heritage", title: "History", subtitle: "Fortresses & ancient stone", image: "/images/destinations/hampi.jpg" },
+  { slug: "spiritual", title: "Spiritual", subtitle: "Sacred corridors & shrines", image: "/images/destinations/varanasi.jpg" },
+  { slug: "nature", title: "Nature", subtitle: "Forests, valleys & tea hills", image: "/images/destinations/munnar.jpg" },
+  { slug: "beaches", title: "Coasts & Islands", subtitle: "Cliffside coves & island temples", image: "/images/destinations/bali.jpg" },
+  { slug: "culture", title: "Food & Experiences", subtitle: "Regional thalis & street stalls", image: "/images/destinations/streetfood.jpg" },
 ];
 
 const FEATURED_EXPERIENCES = [
