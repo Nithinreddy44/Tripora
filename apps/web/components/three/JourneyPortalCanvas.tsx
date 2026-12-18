@@ -395,23 +395,23 @@ function GlobeScene({
   const earthTexture = satelliteTexture ?? fallbackTexture;
 
   useEffect(() => {
-    const initial = latLonToVector3(18, 76, 9.8);
+    const initial = latLonToVector3(18, 76, 7.4);
     camera.position.copy(initial);
     camera.lookAt(0, 0, 0);
   }, [camera]);
 
   useEffect(() => {
     const distanceMap = {
-      earth: 9.8,
-      continent: 7.6,
-      country: 6.0,
+      earth: 7.4,
+      continent: 6.4,
+      country: 5.6,
       region: 5.0,
-      destination: 4.3,
+      destination: 4.7,
     } as const;
-    const dist = distanceMap[zoomLevel] ?? 9.8;
+    const dist = distanceMap[zoomLevel] ?? 7.4;
     const found = destinations.find((d) => d.slug === selectedSlug);
     if (found) {
-      targetCamPos.current = latLonToVector3(found.latitude + 4, found.longitude, dist);
+      targetCamPos.current = latLonToVector3(found.latitude - 6, found.longitude, dist);
     } else if (zoomLevel === "earth") {
       targetCamPos.current = latLonToVector3(18, 76, dist);
     }
@@ -558,11 +558,11 @@ function GlobeScene({
                 <meshBasicMaterial color={isSelected ? "#FFFFFF" : "#E9B86A"} />
               </mesh>
               {showLabel && (
-                <Html distanceFactor={6.2} position={[0, 0.11, 0]} zIndexRange={[10, 0]}>
+                <Html position={[0, 0.1, 0]} center zIndexRange={[10, 0]}>
                   <button
                     type="button"
                     onClick={() => onSelect(dest)}
-                    className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md transition-all hover:scale-105 cursor-pointer shadow-md ${
+                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md transition-transform hover:scale-105 cursor-pointer shadow-md ${
                       isSelected
                         ? "bg-[#E9B86A] text-[#071411] shadow-[0_0_16px_rgba(233,184,106,0.55)]"
                         : "bg-[#071411]/85 text-[#F5F3EC] border border-[#F5F3EC]/25 hover:border-[#E9B86A]"
@@ -582,8 +582,8 @@ function GlobeScene({
         enableDamping
         dampingFactor={0.07}
         zoomSpeed={0.85}
-        minDistance={3.6}
-        maxDistance={13.5}
+        minDistance={4.2}
+        maxDistance={11.5}
         enablePan={false}
         rotateSpeed={0.5}
         minPolarAngle={Math.PI * 0.18}
@@ -629,7 +629,7 @@ export default function JourneyPortalCanvas({
     <div ref={containerRef} className="h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0.2, 0.9, 9.8], fov: 36 }}
+        camera={{ position: [0.1, 0.7, 7.4], fov: 36 }}
         frameloop={visible ? "always" : "demand"}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
