@@ -143,6 +143,79 @@ function createRealisticEarthTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Generates matching land/ocean bump & roughness maps so oceans reflect sunlight
+ * while continents have matte 3D topographic relief.
+ */
+function createEarthReliefMaps(): {
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const width = 1024;
+  const height = 512;
+
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = width;
+  bumpCanvas.height = height;
+  const bCtx = bumpCanvas.getContext("2d")!;
+  bCtx.fillStyle = "#181818";
+  bCtx.fillRect(0, 0, width, height);
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = width;
+  roughCanvas.height = height;
+  const rCtx = roughCanvas.getContext("2d")!;
+  // Smooth ocean water (low roughness)
+  rCtx.fillStyle = "#3a3a3a";
+  rCtx.fillRect(0, 0, width, height);
+
+  const project = (lon: number, lat: number): [number, number] => [
+    ((lon + 180) / 360) * width,
+    ((90 - lat) / 180) * height,
+  ];
+
+  const topo = countriesAtlas as unknown as Topology<{
+    countries: GeometryCollection;
+  }>;
+  const geo = feature(topo, topo.objects.countries);
+
+  const traceRing = (ctx: CanvasRenderingContext2D, ring: number[][]) => {
+    let prevLon: number | null = null;
+    ring.forEach(([lon, lat], idx) => {
+      const [x, y] = project(lon, lat);
+      if (idx === 0 || (prevLon !== null && Math.abs(lon - prevLon) > 180)) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+      prevLon = lon;
+    });
+  };
+
+  bCtx.fillStyle = "#d4d4d4";
+  rCtx.fillStyle = "#dadada";
+
+  for (const feat of geo.features) {
+    const geom = feat.geometry;
+    if (!geom) continue;
+    for (const ctx of [bCtx, rCtx]) {
+      ctx.beginPath();
+      if (geom.type === "Polygon") {
+        geom.coordinates.forEach((ring) => traceRing(ctx, ring));
+      } else if (geom.type === "MultiPolygon") {
+        geom.coordinates.forEach((poly) => poly.forEach((ring) => traceRing(ctx, ring)));
+      }
+      ctx.fill();
+    }
+  }
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = 4;
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.anisotropy = 4;
+  return { bumpMap, roughnessMap };
+}
+
+/**
  * Generates soft translucent cloud wisps for a secondary rotating cloud sphere.
  */
 function createCloudsTexture(): THREE.CanvasTexture {
@@ -291,25 +364,26 @@ function GlobeScene({
   const earthGroupRef = useRef<THREE.Group>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
   const earthTexture = useMemo(() => createRealisticEarthTexture(), []);
+  const reliefMaps = useMemo(() => createEarthReliefMaps(), []);
   const cloudsTexture = useMemo(() => createCloudsTexture(), []);
   const { camera } = useThree();
   const targetCamPos = useRef<THREE.Vector3 | null>(null);
 
   useEffect(() => {
-    const initial = latLonToVector3(18, 76, 8.2);
+    const initial = latLonToVector3(18, 76, 9.8);
     camera.position.copy(initial);
     camera.lookAt(0, 0, 0);
   }, [camera]);
 
   useEffect(() => {
     const distanceMap = {
-      earth: 8.2,
-      continent: 6.4,
-      country: 5.0,
-      region: 4.1,
-      destination: 3.35,
+      earth: 9.8,
+      continent: 7.6,
+      country: 6.0,
+      region: 5.0,
+      destination: 4.3,
     } as const;
-    const dist = distanceMap[zoomLevel] ?? 8.2;
+    const dist = distanceMap[zoomLevel] ?? 9.8;
     const found = destinations.find((d) => d.slug === selectedSlug);
     if (found) {
       targetCamPos.current = latLonToVector3(found.latitude + 4, found.longitude, dist);
@@ -339,10 +413,12 @@ function GlobeScene({
   useEffect(() => {
     return () => {
       earthTexture.dispose();
+      reliefMaps.bumpMap.dispose();
+      reliefMaps.roughnessMap.dispose();
       cloudsTexture.dispose();
       starGeo.dispose();
     };
-  }, [earthTexture, cloudsTexture, starGeo]);
+  }, [earthTexture, reliefMaps, cloudsTexture, starGeo]);
 
   useFrame((_, delta) => {
     if (!paused) {
@@ -376,26 +452,30 @@ function GlobeScene({
     }
   });
 
-  const radius = 2.15;
+  const radius = 2.05;
 
   return (
     <>
-      <ambientLight intensity={1.05} color="#dceee8" />
-      <directionalLight position={[7, 5, 6]} intensity={2.0} color="#fff1d6" />
-      <pointLight position={[-6, -4, -5]} intensity={0.85} color="#1D7162" />
+      <ambientLight intensity={0.42} color="#cde6de" />
+      <hemisphereLight args={["#9ee8d8", "#040d0a", 0.45]} />
+      <directionalLight position={[8, 4.5, 5.5]} intensity={2.7} color="#fff4db" />
+      <pointLight position={[-7, -3, -5]} intensity={1.35} color="#2ebfa5" />
 
       <points geometry={starGeo}>
-        <pointsMaterial size={0.045} color="#F5F3EC" transparent opacity={0.45} />
+        <pointsMaterial size={0.04} color="#F5F3EC" transparent opacity={0.45} />
       </points>
 
-      <group ref={earthGroupRef}>
-        {/* Realistic Natural Earth Sphere */}
+      <group ref={earthGroupRef} position={[0, 0.16, 0]}>
+        {/* Realistic Natural Earth Sphere with ocean specular & landmass bump relief */}
         <mesh>
           <sphereGeometry args={[radius, 72, 72]} />
           <meshStandardMaterial
             map={earthTexture}
-            roughness={0.72}
-            metalness={0.14}
+            bumpMap={reliefMaps.bumpMap}
+            bumpScale={0.055}
+            roughnessMap={reliefMaps.roughnessMap}
+            roughness={0.92}
+            metalness={0.18}
           />
         </mesh>
 
@@ -452,11 +532,11 @@ function GlobeScene({
                 <meshBasicMaterial color={isSelected ? "#FFFFFF" : "#E9B86A"} />
               </mesh>
               {showLabel && (
-                <Html distanceFactor={8.5} position={[0, 0.13, 0]} zIndexRange={[10, 0]}>
+                <Html distanceFactor={7.0} position={[0, 0.12, 0]} zIndexRange={[10, 0]}>
                   <button
                     type="button"
                     onClick={() => onSelect(dest)}
-                    className={`whitespace-nowrap rounded-md px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-md transition-all hover:scale-105 cursor-pointer ${
+                    className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold backdrop-blur-md transition-all hover:scale-105 cursor-pointer shadow-md ${
                       isSelected
                         ? "bg-[#E9B86A] text-[#071411] shadow-[0_0_16px_rgba(233,184,106,0.55)]"
                         : "bg-[#071411]/85 text-[#F5F3EC] border border-[#E9B86A]/45 hover:border-[#E9B86A]"
@@ -476,8 +556,8 @@ function GlobeScene({
         enableDamping
         dampingFactor={0.07}
         zoomSpeed={0.85}
-        minDistance={2.85}
-        maxDistance={11.0}
+        minDistance={3.6}
+        maxDistance={13.5}
         enablePan={false}
         rotateSpeed={0.5}
         minPolarAngle={Math.PI * 0.18}
@@ -523,7 +603,7 @@ export default function JourneyPortalCanvas({
     <div ref={containerRef} className="h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0.5, 1.1, 8.2], fov: 38 }}
+        camera={{ position: [0.2, 0.9, 9.8], fov: 36 }}
         frameloop={visible ? "always" : "demand"}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >

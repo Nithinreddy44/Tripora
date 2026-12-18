@@ -423,7 +423,15 @@ export function HomeClient({
                       globeZoom === "continent" ? "font-semibold text-[#E9B86A]" : "text-[#A8B8B0] hover:text-[#F5F3EC]"
                     }`}
                   >
-                    Asia
+                    {(() => {
+                      const c = (spotlightDest?.country_name || "").toLowerCase();
+                      if (c.includes("italy") || c.includes("france") || c.includes("switzerland")) return "Europe";
+                      if (c.includes("egypt") || c.includes("south africa")) return "Africa";
+                      if (c.includes("united states")) return "North America";
+                      if (c.includes("peru")) return "South America";
+                      if (c.includes("new zealand")) return "Oceania";
+                      return "Asia";
+                    })()}
                   </button>
                   <span aria-hidden="true" className="text-[#A8B8B0]/50">→</span>
                   <button
