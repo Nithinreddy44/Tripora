@@ -231,6 +231,7 @@ html[data-theme="light"] body {
 }
 
 html[data-theme="light"] .bg-\[\#071411\],
+html[data-theme="light"] .bg-\[\#071411\]\/98,
 html[data-theme="light"] .bg-\[\#071411\]\/95,
 html[data-theme="light"] .bg-\[\#071411\]\/90,
 html[data-theme="light"] .bg-\[\#071411\]\/85,
@@ -239,6 +240,7 @@ html[data-theme="light"] .bg-\[\#071411\]\/75,
 html[data-theme="light"] .bg-\[\#071411\]\/70,
 html[data-theme="light"] .bg-\[\#071411\]\/65,
 html[data-theme="light"] .bg-\[\#071411\]\/60,
+html[data-theme="light"] .bg-\[\#071411\]\/50,
 html[data-theme="light"] .bg-\[\#050f0c\] {
   background-color: #F5F3EC !important;
   color: #071411;
@@ -247,7 +249,9 @@ html[data-theme="light"] .bg-\[\#050f0c\] {
 html[data-theme="light"] .bg-\[\#0b1f1a\],
 html[data-theme="light"] .bg-\[\#0b1f1a\]\/95,
 html[data-theme="light"] .bg-\[\#0b1f1a\]\/90,
+html[data-theme="light"] .bg-\[\#0b1f1a\]\/85,
 html[data-theme="light"] .bg-\[\#0b1f1a\]\/80,
+html[data-theme="light"] .bg-\[\#0b1f1a\]\/75,
 html[data-theme="light"] .bg-\[\#0b1f1a\]\/70,
 html[data-theme="light"] .bg-\[\#0b1c18\],
 html[data-theme="light"] .bg-\[\#0b1c18\]\/95,
@@ -271,50 +275,30 @@ html[data-theme="light"] .bg-\[\#102B26\]\/40 {
 }
 
 html[data-theme="light"] .tripora-glass {
-  background: rgba(255, 255, 255, 0.88) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
   border-color: rgba(16, 43, 38, 0.14) !important;
   color: #071411 !important;
 }
 
-html[data-theme="light"] .text-\[\#F5F3EC\],
-html[data-theme="light"] .text-\[\#F5F3EC\]\/90,
-html[data-theme="light"] .text-\[\#F5F3EC\]\/85,
-html[data-theme="light"] .text-\[\#F5F3EC\]\/80,
-html[data-theme="light"] .text-\[\#F5F3EC\]\/75,
-html[data-theme="light"] .text-\[\#F5F3EC\]\/70 {
+/* Default light-mode text remapping */
+html[data-theme="light"] :is(
+  [class~="text-[#F5F3EC]"],
+  [class^="text-[#F5F3EC]/"],
+  [class*=" text-[#F5F3EC]/"]
+) {
   color: #071411 !important;
 }
 
-/* Preserve light text inside solid emerald/indigo/dark-gradient/hero overlays */
-html[data-theme="light"] .tripora-hero-overlay {
-  color: #F5F3EC !important;
-}
-
-html[data-theme="light"] .bg-\[\#1D7162\] .text-\[\#F5F3EC\],
-html[data-theme="light"] .bg-\[\#1D7162\].text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#F5F3EC\]\/90,
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#F5F3EC\]\/85,
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\]\/90,
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#F5F3EC\]\/85 {
-  color: #F5F3EC !important;
-}
-
-html[data-theme="light"] .text-\[\#A8B8B0\],
-html[data-theme="light"] .text-\[\#A7B7B0\],
-html[data-theme="light"] .text-\[\#A7B7B0\]\/85,
-html[data-theme="light"] .text-\[\#8fb8a8\] {
+html[data-theme="light"] :is(
+  [class~="text-[#A8B8B0]"],
+  [class^="text-[#A8B8B0]/"],
+  [class*=" text-[#A8B8B0]/"],
+  [class~="text-[#A7B7B0]"],
+  [class^="text-[#A7B7B0]/"],
+  [class*=" text-[#A7B7B0]/"],
+  .text-\[\#8fb8a8\]
+) {
   color: #3D524A !important;
-}
-
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#A8B8B0\],
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#A8B8B0\]\/80,
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#A7B7B0\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A8B8B0\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A8B8B0\]\/80,
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#A7B7B0\] {
-  color: #CBD8D2 !important;
 }
 
 html[data-theme="light"] .text-emerald-300,
@@ -322,37 +306,224 @@ html[data-theme="light"] .text-emerald-200 {
   color: #145346 !important;
 }
 
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-200\/80 {
+  color: #854D0E !important;
+}
+
+html[data-theme="light"] .bg-amber-950,
+html[data-theme="light"] .bg-amber-950\/60,
+html[data-theme="light"] .bg-amber-950\/40,
+html[data-theme="light"] .bg-amber-950\/35,
+html[data-theme="light"] .bg-amber-950\/30 {
+  background-color: #FEF3C7 !important;
+  color: #78350F !important;
+}
+
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-200 {
+  color: #0369A1 !important;
+}
+
+html[data-theme="light"] .bg-\[\#173B55\]\/60 .text-sky-200,
+html[data-theme="light"] .bg-\[\#173B55\]\/60.text-sky-200 {
+  color: #E0F2FE !important;
+}
+
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-200 {
+  color: #B91C1C !important;
+}
+
 html[data-theme="light"] .text-\[\#E9B86A\] {
   color: #9A5F08 !important;
 }
 
-html[data-theme="light"] .tripora-hero-overlay .text-\[\#E9B86A\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-\[\#E9B86A\] {
+/* Preserve light text directly inside solid emerald or dark-gradient/hero photo overlays */
+html[data-theme="light"] .tripora-hero-overlay,
+html[data-theme="light"] [class*="bg-gradient-to-"] {
+  color: #F5F3EC;
+}
+
+html[data-theme="light"] :is(
+  .bg-\[\#1D7162\],
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  [class~="text-[#F5F3EC]"],
+  [class^="text-[#F5F3EC]/"],
+  [class*=" text-[#F5F3EC]/"],
+  .text-white
+) {
+  color: #F5F3EC !important;
+}
+
+html[data-theme="light"] .bg-\[\#1D7162\].text-\[\#F5F3EC\] {
+  color: #F5F3EC !important;
+}
+
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  [class~="text-[#A8B8B0]"],
+  [class^="text-[#A8B8B0]/"],
+  [class*=" text-[#A8B8B0]/"],
+  [class~="text-[#A7B7B0]"],
+  [class^="text-[#A7B7B0]/"],
+  [class*=" text-[#A7B7B0]/"]
+) {
+  color: #CBD8D2 !important;
+}
+
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) .text-\[\#E9B86A\] {
   color: #E9B86A !important;
 }
 
-/* Keep dark text inside white-overridden buttons/cards nested inside dark gradients or hero overlays */
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#102B26\]\/90.text-\[\#E9B86A\] {
-  color: #9A5F08 !important;
+/* Crucial: Any light-converted card, button, badge, or input nested INSIDE a hero/gradient overlay MUST use dark text */
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#0b1c18\],
+  [class^="bg-[#0b1c18]/"],
+  [class*=" bg-[#0b1c18]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass,
+  .bg-white,
+  .bg-\[\#F5F3EC\]
+) {
+  color: #071411 !important;
 }
 
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#102B26\].text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#102B26\] .text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#102B26\]\/80.text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#071411\]\/75.text-\[\#F5F3EC\],
-html[data-theme="light"] .tripora-hero-overlay .bg-\[\#071411\]\/70.text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#102B26\].text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#102B26\] .text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#0b1f1a\].text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#0b1f1a\] .text-\[\#F5F3EC\],
-html[data-theme="light"] [class*="bg-gradient-to-"] .bg-\[\#071411\]\/70.text-\[\#F5F3EC\] {
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#0b1c18\],
+  [class^="bg-[#0b1c18]/"],
+  [class*=" bg-[#0b1c18]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass,
+  .bg-white,
+  .bg-\[\#F5F3EC\]
+) :is(
+  [class~="text-[#F5F3EC]"],
+  [class^="text-[#F5F3EC]/"],
+  [class*=" text-[#F5F3EC]/"],
+  .text-white
+),
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass
+):is(
+  [class~="text-[#F5F3EC]"],
+  [class^="text-[#F5F3EC]/"],
+  [class*=" text-[#F5F3EC]/"],
+  .text-white
+) {
   color: #071411 !important;
+}
+
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass,
+  .bg-white,
+  .bg-\[\#F5F3EC\]
+) :is(
+  [class~="text-[#A8B8B0]"],
+  [class^="text-[#A8B8B0]/"],
+  [class*=" text-[#A8B8B0]/"],
+  [class~="text-[#A7B7B0]"],
+  [class^="text-[#A7B7B0]/"],
+  [class*=" text-[#A7B7B0]/"]
+) {
+  color: #3D524A !important;
+}
+
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass,
+  .bg-white,
+  .bg-\[\#F5F3EC\]
+) .text-\[\#E9B86A\],
+html[data-theme="light"] :is(
+  .tripora-hero-overlay,
+  [class*="bg-gradient-to-"]
+) :is(
+  .bg-\[\#071411\],
+  [class^="bg-[#071411]/"],
+  [class*=" bg-[#071411]/"],
+  .bg-\[\#0b1f1a\],
+  [class^="bg-[#0b1f1a]/"],
+  [class*=" bg-[#0b1f1a]/"],
+  .bg-\[\#102B26\],
+  [class^="bg-[#102B26]/"],
+  [class*=" bg-[#102B26]/"],
+  .tripora-glass
+).text-\[\#E9B86A\] {
+  color: #9A5F08 !important;
 }
 
 html[data-theme="light"] .border-\[\#F5F3EC\]\/10,
 html[data-theme="light"] .border-\[\#F5F3EC\]\/12,
 html[data-theme="light"] .border-\[\#F5F3EC\]\/15,
-html[data-theme="light"] .border-\[\#F5F3EC\]\/20 {
+html[data-theme="light"] .border-\[\#F5F3EC\]\/20,
+html[data-theme="light"] .border-\[\#F5F3EC\]\/25,
+html[data-theme="light"] .divide-\[\#F5F3EC\]\/12 > :not(:last-child) {
   border-color: rgba(16, 43, 38, 0.14) !important;
 }
 
