@@ -4,12 +4,13 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Grid3X3, Map as MapIcon, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Grid3X3, Map as MapIcon, AlertCircle, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DestinationCard } from "@/components/ui/DestinationCard";
+import { FilterPill } from "@/components/ui/Button";
 import { DestinationMap } from "@/components/maps/DestinationMap";
 import { DestinationSearchBar } from "@/components/search/DestinationSearchBar";
 import { GuideAdSlot } from "@/components/monetization/SponsoredPlacement";
@@ -119,38 +120,40 @@ function ExploreContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start">
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 self-start max-w-full">
           <Link
             href="/explore/map"
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E9B86A]/45 bg-[#102B26] px-4 py-2 text-xs font-semibold text-[#E9B86A] hover:bg-[#173d36]"
+            className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-xl border border-[#F5F3EC]/20 bg-[#0b1f1a] px-4 text-xs font-semibold text-[#F5F3EC] transition-colors duration-150 hover:border-[#E9B86A]/60 hover:bg-[#E9B86A]/10 hover:text-[#E9B86A]"
           >
-            <MapIcon className="h-4 w-4" aria-hidden="true" />
-            Attraction Map Studio
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Attraction Map Studio</span>
           </Link>
-          <div className="inline-flex rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              aria-pressed={viewMode === "grid"}
-              className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === "grid" ? "bg-[#E9B86A] text-[#071411]" : "text-[#A8B8B0] hover:text-[#F5F3EC]"
-              }`}
-            >
-              <Grid3X3 className="h-4 w-4" aria-hidden="true" />
-              Grid View
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("map")}
-              aria-pressed={viewMode === "map"}
-              className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === "map" ? "bg-[#E9B86A] text-[#071411]" : "text-[#A8B8B0] hover:text-[#F5F3EC]"
-              }`}
-            >
-              <MapIcon className="h-4 w-4" aria-hidden="true" />
-              Map View
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setViewMode("grid")}
+            aria-pressed={viewMode === "grid"}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+              viewMode === "grid"
+                ? "bg-[#E9B86A] text-[#102B26] shadow-sm"
+                : "border border-[#F5F3EC]/20 bg-[#0b1f1a] text-[#A8B8B0] hover:border-[#E9B86A]/50 hover:text-[#F5F3EC]"
+            }`}
+          >
+            <Grid3X3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Grid View</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("map")}
+            aria-pressed={viewMode === "map"}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+              viewMode === "map"
+                ? "bg-[#E9B86A] text-[#102B26] shadow-sm"
+                : "border border-[#F5F3EC]/20 bg-[#0b1f1a] text-[#A8B8B0] hover:border-[#E9B86A]/50 hover:text-[#F5F3EC]"
+            }`}
+          >
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Map View</span>
+          </button>
         </div>
       </div>
 
@@ -209,117 +212,138 @@ function ExploreContent() {
         />
 
         <div className="flex flex-col gap-4 border-y border-[#F5F3EC]/10 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
               {STYLES.map((s) => (
-                <button
+                <FilterPill
                   key={s}
-                  type="button"
+                  active={style === s}
                   onClick={() => setStyle(s)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
-                    style === s
-                      ? "bg-[#E9B86A] text-[#071411]"
-                      : "text-[#A8B8B0] hover:bg-[#102B26] hover:text-[#F5F3EC]"
-                  }`}
+                  className="capitalize"
                 >
                   {s}
-                </button>
+                </FilterPill>
               ))}
             </div>
-            <p className="text-xs text-[#A8B8B0]">
+            <p className="text-xs font-medium text-[#A8B8B0] shrink-0">
               {isLoading ? "Loading destinations..." : `${destinations.length} destinations`}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="explore-continent" className="text-xs text-[#A8B8B0]">
-              Continent
-            </label>
-            <select
-              id="explore-continent"
-              value={continent}
-              onChange={(e) => {
-                setContinent(e.target.value);
-                setCountry("all");
-                setRegion("all");
-              }}
-              className="rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] px-3 py-1.5 text-xs text-[#F5F3EC]"
-            >
-              {["all", "Asia", "Europe", "Africa", "North America", "South America", "Oceania"].map(
-                (cont) => (
-                  <option key={cont} value={cont}>
-                    {cont === "all" ? "All Continents" : cont}
-                  </option>
-                )
-              )}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor="explore-continent" className="block text-[11px] font-medium text-[#A8B8B0]">
+                Continent
+              </label>
+              <div className="relative">
+                <select
+                  id="explore-continent"
+                  value={continent}
+                  onChange={(e) => {
+                    setContinent(e.target.value);
+                    setCountry("all");
+                    setRegion("all");
+                  }}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#0b1c18] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  {["all", "Asia", "Europe", "Africa", "North America", "South America", "Oceania"].map(
+                    (cont) => (
+                      <option key={cont} value={cont}>
+                        {cont === "all" ? "All Continents" : cont}
+                      </option>
+                    )
+                  )}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
+            </div>
 
-            <label htmlFor="explore-country" className="text-xs text-[#A8B8B0]">
-              Country
-            </label>
-            <select
-              id="explore-country"
-              value={country}
-              onChange={(e) => {
-                setCountry(e.target.value);
-                setRegion("all");
-              }}
-              className="rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] px-3 py-1.5 text-xs text-[#F5F3EC]"
-            >
-              {countries.map((c) => (
-                <option key={c} value={c}>
-                  {c === "all" ? "All Countries" : c}
-                </option>
-              ))}
-            </select>
+            <div className="space-y-1.5">
+              <label htmlFor="explore-country" className="block text-[11px] font-medium text-[#A8B8B0]">
+                Country
+              </label>
+              <div className="relative">
+                <select
+                  id="explore-country"
+                  value={country}
+                  onChange={(e) => {
+                    setCountry(e.target.value);
+                    setRegion("all");
+                  }}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#0b1c18] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  {countries.map((c) => (
+                    <option key={c} value={c}>
+                      {c === "all" ? "All Countries" : c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
+            </div>
 
-            <label htmlFor="explore-region" className="text-xs text-[#A8B8B0]">
-              Region
-            </label>
-            <select
-              id="explore-region"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] px-3 py-1.5 text-xs text-[#F5F3EC]"
-            >
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r === "all" ? "All Regions" : r}
-                </option>
-              ))}
-            </select>
+            <div className="space-y-1.5">
+              <label htmlFor="explore-region" className="block text-[11px] font-medium text-[#A8B8B0]">
+                Region
+              </label>
+              <div className="relative">
+                <select
+                  id="explore-region"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#0b1c18] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r === "all" ? "All Regions" : r}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
+            </div>
 
-            <label htmlFor="explore-budget" className="text-xs text-[#A8B8B0]">
-              Daily Budget
-            </label>
-            <select
-              id="explore-budget"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              className="rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] px-3 py-1.5 text-xs text-[#F5F3EC]"
-            >
-              <option value="all">Any Budget</option>
-              <option value="budget">Budget (&le; $80/day)</option>
-              <option value="moderate">Moderate ($81 – $185/day)</option>
-              <option value="luxury">Luxury (&gt; $185/day)</option>
-            </select>
+            <div className="space-y-1.5">
+              <label htmlFor="explore-budget" className="block text-[11px] font-medium text-[#A8B8B0]">
+                Daily Budget
+              </label>
+              <div className="relative">
+                <select
+                  id="explore-budget"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#0b1c18] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="all">Any Budget</option>
+                  <option value="budget">Budget (&le; $80/day)</option>
+                  <option value="moderate">Moderate ($81 – $185/day)</option>
+                  <option value="luxury">Luxury (&gt; $185/day)</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
+            </div>
 
-            <label htmlFor="explore-sort" className="text-xs text-[#A8B8B0]">
-              Sort
-            </label>
-            <select
-              id="explore-sort"
-              value={sort}
-              onChange={(e) =>
-                setSort(e.target.value as "popular" | "alphabetical" | "budget_asc" | "budget_desc")
-              }
-              className="rounded-lg border border-[#F5F3EC]/15 bg-[#0b1c18] px-3 py-1.5 text-xs text-[#F5F3EC]"
-            >
-              <option value="popular">Popularity</option>
-              <option value="alphabetical">Alphabetical (A–Z)</option>
-              <option value="budget_asc">Budget: Low to High</option>
-              <option value="budget_desc">Budget: High to Low</option>
-            </select>
+            <div className="space-y-1.5">
+              <label htmlFor="explore-sort" className="block text-[11px] font-medium text-[#A8B8B0]">
+                Sort
+              </label>
+              <div className="relative">
+                <select
+                  id="explore-sort"
+                  value={sort}
+                  onChange={(e) =>
+                    setSort(e.target.value as "popular" | "alphabetical" | "budget_asc" | "budget_desc")
+                  }
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#0b1c18] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="popular">Popularity</option>
+                  <option value="alphabetical">Alphabetical (A–Z)</option>
+                  <option value="budget_asc">Budget: Low to High</option>
+                  <option value="budget_desc">Budget: High to Low</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
+            </div>
           </div>
         </div>
       </div>

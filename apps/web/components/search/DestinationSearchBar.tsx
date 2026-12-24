@@ -199,23 +199,21 @@ export function DestinationSearchBar({
       <form
         onSubmit={handleSubmit}
         role="search"
-        className={`grid gap-2 rounded-xl border border-[#F5F3EC]/18 bg-[#0b1c18] p-2 shadow-lg transition-all duration-200 focus-within:border-[#1D7162] focus-within:ring-2 focus-within:ring-[#1D7162]/30 focus-within:shadow-xl ${
-          compact ? "sm:grid-cols-12" : "sm:grid-cols-12"
-        }`}
+        className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-2xl border border-[#F5F3EC]/16 bg-[#0b1c18] p-2 shadow-lg transition-all duration-150 focus-within:border-[#E9B86A]/55 focus-within:shadow-xl"
       >
         {/* Destination Input */}
-        <div className="sm:col-span-6 relative flex items-center border-b sm:border-b-0 sm:border-r border-[#F5F3EC]/12 pb-2 sm:pb-0 sm:pr-2">
+        <div className="relative flex flex-1 items-center rounded-xl bg-[#071411]/55 px-3 h-11">
           <label htmlFor={inputId} className="visually-hidden">
             Search destinations by city, country, or attraction
           </label>
           {loading ? (
             <Loader2
-              className="pointer-events-none ml-2.5 h-4 w-4 text-[#E9B86A] animate-spin shrink-0"
+              className="pointer-events-none h-4 w-4 text-[#E9B86A] animate-spin shrink-0"
               aria-hidden="true"
             />
           ) : (
             <Search
-              className="pointer-events-none ml-2.5 h-4 w-4 text-[#A8B8B0] shrink-0"
+              className="pointer-events-none h-4 w-4 text-[#A8B8B0] shrink-0"
               aria-hidden="true"
             />
           )}
@@ -237,7 +235,7 @@ export function DestinationSearchBar({
               setOpen(true);
             }}
             placeholder="Where to? (e.g. Rameswaram, Kyoto, Jaipur)"
-            className="w-full bg-transparent px-3 py-2 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/65 focus:outline-none focus-visible:outline-none"
+            className="w-full bg-transparent px-3 py-2 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/70 focus:outline-none focus-visible:outline-none"
           />
           {query && (
             <button
@@ -249,7 +247,7 @@ export function DestinationSearchBar({
                 setFetchError(null);
                 if (onSearchSubmit) onSearchSubmit("", days);
               }}
-              className="mr-1 rounded-md p-1 text-[#A8B8B0] hover:bg-[#F5F3EC]/10 hover:text-[#F5F3EC]"
+              className="rounded-lg p-1.5 text-[#A8B8B0] hover:bg-[#F5F3EC]/10 hover:text-[#F5F3EC] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -257,7 +255,7 @@ export function DestinationSearchBar({
         </div>
 
         {/* Duration Selector */}
-        <div className="sm:col-span-3 flex items-center px-2">
+        <div className="sm:w-44 shrink-0">
           <label htmlFor={daysId} className="visually-hidden">
             Trip duration
           </label>
@@ -268,7 +266,7 @@ export function DestinationSearchBar({
               setDays(e.target.value);
               if (onSearchSubmit) onSearchSubmit(query.trim(), e.target.value);
             }}
-            className="w-full bg-transparent py-2 text-sm text-[#F5F3EC] focus:outline-none focus-visible:outline-none cursor-pointer"
+            className="h-11 w-full rounded-xl border border-[#F5F3EC]/12 bg-[#071411]/55 px-3 text-sm text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
           >
             <option value="all" className="bg-[#0b1c18]">
               Any duration
@@ -283,14 +281,12 @@ export function DestinationSearchBar({
         </div>
 
         {/* Submit Button */}
-        <div className="sm:col-span-3 flex">
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-[#E9B86A] px-4 py-2.5 text-sm font-semibold text-[#071411] transition-colors hover:bg-[#f0c67e] active:bg-[#dca754] cursor-pointer"
-          >
-            Search
-          </button>
-        </div>
+        <button
+          type="submit"
+          className="inline-flex h-11 sm:w-auto w-full shrink-0 items-center justify-center rounded-xl bg-[#E9B86A] px-6 text-sm font-semibold text-[#102B26] shadow-sm transition-colors duration-150 hover:bg-[#f0c67e] active:bg-[#dca754] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/70"
+        >
+          Search
+        </button>
       </form>
 
       {/* Query Autocomplete Panel */}

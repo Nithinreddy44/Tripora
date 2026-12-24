@@ -1,8 +1,8 @@
 import React from "react";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "md" | "lg";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
+  size?: "compact" | "sm" | "md" | "lg";
   loading?: boolean;
 }
 
@@ -17,21 +17,26 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium tracking-tight transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none active:scale-[0.99]";
+    "inline-flex items-center justify-center gap-2 rounded-xl font-semibold tracking-tight transition-all duration-150 motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071411]";
 
-  const variants = {
+  const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e] hover:shadow-md hover:shadow-[#E9B86A]/15 active:bg-[#dca754]",
+      "bg-[#E9B86A] text-[#102B26] shadow-sm hover:bg-[#f0c67e] hover:shadow active:bg-[#dca754]",
     secondary:
-      "bg-[#102B26] text-[#F5F3EC] border border-[#F5F3EC]/20 hover:border-[#E9B86A]/60 hover:bg-[#15352f]",
-    ghost: "bg-transparent text-[#F5F3EC] hover:bg-[#F5F3EC]/10",
-    danger: "bg-red-600 text-white hover:bg-red-500 hover:shadow-md hover:shadow-red-900/30",
+      "bg-[#102B26] text-[#F5F3EC] border border-[#F5F3EC]/18 hover:border-[#E9B86A]/55 hover:bg-[#15352f]",
+    outline:
+      "bg-transparent text-[#F5F3EC] border border-[#F5F3EC]/20 hover:border-[#E9B86A]/55 hover:bg-[#E9B86A]/10",
+    ghost:
+      "bg-transparent text-[#F5F3EC] hover:bg-[#F5F3EC]/10",
+    danger:
+      "bg-red-600 text-white hover:bg-red-500 shadow-sm",
   };
 
-  const sizes = {
-    sm: "px-3.5 py-2 text-xs min-h-[36px]",
-    md: "px-5 py-2.5 text-sm min-h-[42px]",
-    lg: "px-6 py-3 text-sm min-h-[46px]",
+  const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
+    compact: "h-9 px-3.5 text-xs",
+    sm: "h-10 px-4 text-xs",
+    md: "h-[44px] px-5 text-sm",
+    lg: "h-12 px-6 text-sm",
   };
 
   return (
@@ -60,6 +65,33 @@ export function SecondaryButton(props: Omit<ButtonProps, "variant">) {
   return <Button variant="secondary" {...props} />;
 }
 
+interface FilterPillProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  active?: boolean;
+}
+
+export function FilterPill({
+  active = false,
+  className = "",
+  children,
+  type = "button",
+  ...props
+}: FilterPillProps) {
+  return (
+    <button
+      type={type}
+      aria-pressed={active}
+      className={`inline-flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/70 ${
+        active
+          ? "bg-[#E9B86A] text-[#102B26] shadow-sm"
+          : "border border-[#F5F3EC]/14 bg-[#0b1f1a]/80 text-[#A8B8B0] hover:border-[#E9B86A]/40 hover:bg-[#E9B86A]/15 hover:text-[#F5F3EC]"
+      } ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
 }
@@ -75,7 +107,7 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      className={`inline-flex items-center justify-center rounded-lg border border-[#F5F3EC]/15 bg-[#0c1e1a] p-2.5 text-[#F5F3EC] transition-colors hover:border-[#E9B86A]/60 hover:text-[#E9B86A] cursor-pointer min-h-[40px] min-w-[40px] ${className}`}
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#F5F3EC]/18 bg-[#0c1e1a] text-[#F5F3EC] transition-colors duration-150 hover:border-[#E9B86A]/60 hover:bg-[#E9B86A]/10 hover:text-[#E9B86A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/70 ${className}`}
       {...props}
     >
       {children}

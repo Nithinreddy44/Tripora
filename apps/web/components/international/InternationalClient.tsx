@@ -20,6 +20,7 @@ import type { DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
 import { DestinationCard } from "@/components/ui/DestinationCard";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { FilterPill } from "@/components/ui/Button";
 
 export interface InternationalCountryItem {
   iso_code: string;
@@ -313,20 +314,15 @@ export function InternationalClient({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {STYLE_FILTERS.map((sf) => (
-              <button
+              <FilterPill
                 key={sf.id}
-                type="button"
+                active={style === sf.id}
                 onClick={() => setStyle(sf.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  style === sf.id
-                    ? "bg-[#E9B86A] text-[#071411]"
-                    : "border border-[#F5F3EC]/10 bg-[#071411]/50 text-[#A8B8B0] hover:text-[#F5F3EC]"
-                }`}
               >
                 {sf.label}
-              </button>
+              </FilterPill>
             ))}
           </div>
 

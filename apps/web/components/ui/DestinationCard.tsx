@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { useLocale } from "@/lib/locale-context";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { SaveFavoriteControl } from "@/components/ui/SaveFavoriteControl";
 
 interface DestinationCardProps {
   destination: DestinationSummary;
@@ -92,17 +93,20 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
               {formatMoney(destination.estimated_daily_budget_usd)}
             </span>
           </div>
-          <Link
-            href={`/destinations/${destination.slug}`}
-            className={`group/btn inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-150 ${
-              isIvory
-                ? "bg-[#102B26] text-[#F5F3EC] hover:bg-[#1D7162]"
-                : "bg-[#E9B86A] text-[#071411] hover:bg-[#f0c67e]"
-            }`}
-          >
-            {t("explore")}
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" aria-hidden="true" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <SaveFavoriteControl destinationId={destination.id} compact />
+            <Link
+              href={`/destinations/${destination.slug}`}
+              className={`group/btn inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors duration-150 ${
+                isIvory
+                  ? "bg-[#102B26] text-[#F5F3EC] hover:bg-[#1D7162]"
+                  : "bg-[#E9B86A] text-[#102B26] hover:bg-[#f0c67e]"
+              }`}
+            >
+              <span>View Details</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </article>
