@@ -4,6 +4,7 @@ Daily Scheduler, Route Coordinator, and 7-Category Decimal Budget Estimator.
 """
 
 import json
+import re
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -76,6 +77,64 @@ def _time_of_day_label(hour: int) -> str:
     if hour < 17:
         return "afternoon"
     return "evening"
+
+
+_TIME_RANGE_RE = re.compile(
+    r"(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*(?:–|-|to)\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?",
+    re.IGNORECASE,
+)
+
+
+def _to_minutes(hour: int, minute: int, meridiem: str | None) -> int:
+    if meridiem:
+        m = meridiem.upper()
+        if m == "AM" and hour == 12:
+            hour = 0
+        elif m == "PM" and hour < 12:
+            hour += 12
+    return hour * 60 + minute
+
+
+def _parse_opening_windows(hours_text: str | None) -> list[tuple[int, int]]:
+    """Extract (open_min, close_min) windows from opening_hours_notes when present."""
+    if not hours_text:
+        return []
+    lower = hours_text.lower()
+    if "24 hour" in lower:
+        return [(0, 24 * 60)]
+    windows: list[tuple[int, int]] = []
+    for match in _TIME_RANGE_RE.finditer(hours_text):
+        sh, sm, s_ampm, eh, em, e_ampm = match.groups()
+        # Inherit meridiem if only end specifies AM/PM and start looks like 12h
+        start_m = _to_minutes(int(sh), int(sm or 0), s_ampm)
+        end_m = _to_minutes(int(eh), int(em or 0), e_ampm)
+        if end_m > start_m:
+            windows.append((start_m, end_m))
+    if windows:
+        return sorted(windows)
+    if "morning" in lower and "late afternoon" in lower:
+        return [(6 * 60 + 30, 12 * 60 + 30), (15 * 60 + 30, 18 * 60 + 30)]
+    if "daylight" in lower:
+        return [(6 * 60, 18 * 60)]
+    return []
+
+
+def _fit_to_opening_windows(
+    clock_min: int, dur_mins: int, windows: list[tuple[int, int]]
+) -> int:
+    """Advance clock_min to the earliest opening window that accommodates dur_mins."""
+    if not windows:
+        return clock_min
+    for open_m, close_m in windows:
+        candidate = max(clock_min, open_m)
+        if candidate + dur_mins <= close_m:
+            return candidate
+    return clock_min
+
+
+def _is_sunrise_attraction(attr: Attraction) -> bool:
+    text = f"{attr.opening_hours_notes or ''} {attr.description or ''}".lower()
+    return "sunrise" in text or "dawn" in text
 
 
 def _expand_interest_slugs(interests: list[str]) -> set[str]:
@@ -311,13 +370,16 @@ class RuleBasedItineraryProvider:
                 "Public transit schedules are not provided by the live routing API; distances are shown as geodesic estimates."
             )
 
-        # Greedy spatial sequencing across remaining pool to reduce zig-zagging
+        # Greedy spatial sequencing across remaining pool, preferring sunrise stops first
         ordered_pool: list[Attraction] = []
         remaining = list(selected_pool)
         cur_lat, cur_lon = float(destination.latitude), float(destination.longitude)
         while remaining:
             remaining.sort(
-                key=lambda item: haversine_km(cur_lat, cur_lon, float(item.latitude), float(item.longitude))
+                key=lambda item: (
+                    0 if (not ordered_pool and _is_sunrise_attraction(item)) else 1,
+                    haversine_km(cur_lat, cur_lon, float(item.latitude), float(item.longitude)),
+                )
             )
             chosen = remaining.pop(0)
             ordered_pool.append(chosen)
@@ -367,12 +429,20 @@ class RuleBasedItineraryProvider:
                         if route_res.get("geometry"):
                             route_geom_json = json.dumps(route_res["geometry"])
 
-                # Advance clock by real transit duration (or buffer gap if route time unavailable)
-                clock_min += (travel_mins if travel_mins is not None else 0) + (
-                    pace_meta["gap_minutes"] if slot_i > 0 else 0
-                )
-                start_str = _format_clock(clock_min)
+                # Advance clock by real transit duration (or distance-aware buffer if live route unavailable)
+                if slot_i > 0:
+                    if travel_mins is not None:
+                        clock_min += travel_mins + pace_meta["gap_minutes"]
+                    else:
+                        est_transit = max(10, round(dist_km * (12.0 if primary_mode == "walking" else 1.8)))
+                        clock_min += max(pace_meta["gap_minutes"], est_transit)
+                elif _is_sunrise_attraction(attr):
+                    clock_min = min(clock_min, 6 * 60 + 30)
+
                 dur_mins = max(15, int(attr.recommended_duration_minutes))
+                windows = _parse_opening_windows(attr.opening_hours_notes)
+                clock_min = _fit_to_opening_windows(clock_min, dur_mins, windows)
+                start_str = _format_clock(clock_min)
                 end_str = _format_clock(clock_min + dur_mins)
                 tod = _time_of_day_label(clock_min // 60)
 

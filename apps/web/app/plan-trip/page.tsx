@@ -1129,13 +1129,21 @@ function PlanTripContent() {
                     className="rounded-2xl border border-[#F5F3EC]/10 bg-[#071411]/75 p-4 space-y-2"
                   >
                     <p className="text-xs font-semibold text-[#E9B86A]">{d.title}</p>
-                    <ul className="space-y-1.5 text-xs text-[#F5F3EC]">
+                    <ul className="space-y-2 text-xs text-[#F5F3EC]">
                       {d.stops.map((s) => (
-                        <li key={s.id} className="flex items-center justify-between gap-2">
-                          <span>
-                            {s.start_time || s.time_of_day} · {s.title}
-                          </span>
-                          <span className="text-[#A8B8B0]">{s.duration_minutes}m</span>
+                        <li key={s.id} className="space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium">
+                              {s.start_time && s.end_time
+                                ? `${s.start_time}–${s.end_time}`
+                                : s.start_time || s.time_of_day}{" "}
+                              · {s.title}
+                            </span>
+                            <span className="shrink-0 text-[#A8B8B0]">{s.duration_minutes}m</span>
+                          </div>
+                          {s.notes && (
+                            <p className="text-[11px] text-[#A8B8B0] pl-1">{s.notes}</p>
+                          )}
                         </li>
                       ))}
                     </ul>
