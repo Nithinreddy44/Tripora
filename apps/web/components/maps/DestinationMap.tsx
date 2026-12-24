@@ -320,7 +320,7 @@ export function DestinationMap({
       if (isSelected) {
         const pulse = document.createElement("span");
         pulse.className =
-          "absolute bottom-0 h-5 w-5 rounded-full bg-[#E9B86A]/45 animate-ping pointer-events-none";
+          "absolute bottom-1 h-5 w-5 rounded-full bg-[#E9B86A]/45 animate-ping pointer-events-none";
         btn.appendChild(pulse);
       }
 
@@ -330,41 +330,62 @@ export function DestinationMap({
       svg.setAttribute("width", isSelected ? "36" : "30");
       svg.setAttribute("height", isSelected ? "46" : "38");
       svg.setAttribute("aria-hidden", "true");
-      svg.style.filter = "drop-shadow(0 4px 10px rgba(7, 20, 17, 0.35))";
 
+      // Soft ground shadow beneath pin tip
+      const shadow = document.createElementNS(svgNS, "ellipse");
+      shadow.setAttribute("cx", "16");
+      shadow.setAttribute("cy", "40");
+      shadow.setAttribute("rx", "6.5");
+      shadow.setAttribute("ry", "2");
+      shadow.setAttribute("fill", "rgba(7, 20, 17, 0.28)");
+
+      // Clean teardrop pin matching reference silhouette
       const pinPath = document.createElementNS(svgNS, "path");
       pinPath.setAttribute(
         "d",
-        "M16 1C7.716 1 1 7.716 1 16c0 10.5 15 24.5 15 24.5S31 26.5 31 16C31 7.716 24.284 1 16 1z"
+        "M16 1C8.268 1 2 7.268 2 15c0 9.6 14 23 14 23s14-13.4 14-23C30 7.268 23.732 1 16 1z"
       );
-      pinPath.setAttribute("fill", isSelected ? "#E9B86A" : "#102B26");
-      pinPath.setAttribute("stroke", isSelected ? "#071411" : "#F5F3EC");
-      pinPath.setAttribute("stroke-width", "2");
+      pinPath.setAttribute("fill", isSelected ? "#E9B86A" : "#1B2422");
+      pinPath.setAttribute("stroke", isSelected ? "#071411" : "#FFFFFF");
+      pinPath.setAttribute("stroke-width", "1.75");
 
+      // Large clean circular cutout center
       const innerDot = document.createElementNS(svgNS, "circle");
       innerDot.setAttribute("cx", "16");
-      innerDot.setAttribute("cy", "15");
-      innerDot.setAttribute("r", "5.5");
-      innerDot.setAttribute("fill", isSelected ? "#071411" : "#E9B86A");
+      innerDot.setAttribute("cy", "14.5");
+      innerDot.setAttribute("r", "6");
+      innerDot.setAttribute("fill", isSelected ? "#071411" : "#FFFFFF");
 
+      svg.appendChild(shadow);
       svg.appendChild(pinPath);
       svg.appendChild(innerDot);
       btn.appendChild(svg);
 
       const popupNode = document.createElement("div");
-      popupNode.style.cssText = "color:#071411;font-family:Inter,sans-serif;padding:2px 4px;";
+      popupNode.style.cssText =
+        "color:#102B26;font-family:Inter,sans-serif;padding:6px 8px;min-width:140px;";
+      const headerRow = document.createElement("div");
+      headerRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
       const strong = document.createElement("strong");
-      strong.style.fontSize = "13px";
+      strong.style.cssText = "font-size:13px;font-weight:700;color:#071411;";
       strong.textContent = item.name;
-      popupNode.appendChild(strong);
+      headerRow.appendChild(strong);
+      if (item.category) {
+        const badge = document.createElement("span");
+        badge.style.cssText =
+          "font-size:10px;font-weight:600;padding:2px 6px;border-radius:999px;background:#F5F3EC;color:#1D7162;text-transform:capitalize;";
+        badge.textContent = item.category;
+        headerRow.appendChild(badge);
+      }
+      popupNode.appendChild(headerRow);
       if (item.subtitle) {
         const p = document.createElement("p");
-        p.style.cssText = "font-size:11px;margin:2px 0 0;";
+        p.style.cssText = "font-size:11px;margin:4px 0 0;color:#475569;";
         p.textContent = item.subtitle;
         popupNode.appendChild(p);
       }
 
-      const popup = new maplibregl.Popup({ offset: 36, focusAfterOpen: false }).setDOMContent(popupNode);
+      const popup = new maplibregl.Popup({ offset: 38, focusAfterOpen: false }).setDOMContent(popupNode);
 
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -457,20 +478,29 @@ export function DestinationMap({
   };
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-[#F5F3EC]/15 bg-[#0b1f1a]">
+    <div className="relative w-full overflow-hidden rounded-3xl border border-[#F5F3EC]/15 bg-[#0b1f1a] shadow-[0_14px_36px_rgba(7,20,17,0.22)]">
       <div
         ref={containerRef}
         className={`w-full ${heightClass}`}
         role="region"
         aria-label="Interactive travel map"
       />
-      {showGeolocationControl && (
-        <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
+      {/* Floating Glass Status & Geolocation Pill (Roam-style) */}
+      <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2">
+        {markers.length > 0 && (
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#071411]/80 px-3.5 py-1.5 text-[11px] font-semibold text-[#F5F3EC] shadow-lg backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-[#E9B86A]" aria-hidden="true" />
+            <span>
+              {markers.length} {markers.length === 1 ? "Pin" : "Places"}
+            </span>
+          </div>
+        )}
+        {showGeolocationControl && (
           <button
             type="button"
             onClick={handleLocateMe}
             title="Optionally center map on your device location to calculate distances"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 bg-[#071411]/90 px-3 py-1.5 text-xs font-medium text-[#F5F3EC] shadow-md backdrop-blur hover:border-[#E9B86A]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#071411]/80 px-3.5 py-1.5 text-[11px] font-semibold text-[#F5F3EC] shadow-lg backdrop-blur-md hover:border-[#E9B86A] transition-colors"
           >
             {geoStatus === "locating" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E9B86A]" aria-hidden="true" />
@@ -479,15 +509,15 @@ export function DestinationMap({
             )}
             {geoStatus === "locating" ? "Locating..." : "Near Me"}
           </button>
-          {geoStatus === "denied" && (
-            <span className="max-w-[200px] rounded-md bg-[#071411]/95 px-2.5 py-1 text-[10px] text-[#A8B8B0] border border-[#F5F3EC]/15">
-              Location permission declined — select any destination manually.
-            </span>
-          )}
-        </div>
+        )}
+      </div>
+      {geoStatus === "denied" && (
+        <span className="absolute left-3 top-14 z-10 max-w-[220px] rounded-xl bg-[#071411]/90 px-3 py-1.5 text-[10px] text-[#A8B8B0] border border-white/15 backdrop-blur-md">
+          Location permission declined — select any destination manually.
+        </span>
       )}
       {mapError && (
-        <div className="absolute bottom-3 left-3 right-3 rounded-lg border border-[#F5F3EC]/15 bg-[#071411]/90 px-3 py-2 text-[11px] text-[#A8B8B0]">
+        <div className="absolute bottom-3 left-3 right-3 rounded-xl border border-white/15 bg-[#071411]/90 px-3 py-2 text-[11px] text-[#A8B8B0] backdrop-blur-md">
           {mapError}
         </div>
       )}
