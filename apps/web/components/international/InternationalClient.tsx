@@ -15,6 +15,7 @@ import {
   ArrowRight,
   RotateCcw,
   ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
@@ -327,75 +328,87 @@ export function InternationalClient({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label htmlFor="intl-region" className="block text-[11px] font-medium text-[#A8B8B0] mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="intl-region" className="block text-[11px] font-medium text-[#A8B8B0]">
                 Region
               </label>
-              <select
-                id="intl-region"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="w-full rounded-xl border border-[#F5F3EC]/15 bg-[#071411] px-3 py-2 text-xs text-[#F5F3EC]"
-              >
-                <option value="all">All 7 Regions</option>
-                {(overview?.regions ?? []).map((r) => (
-                  <option key={r.slug} value={r.name}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="intl-region"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#071411] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="all">All 7 Regions</option>
+                  {(overview?.regions ?? []).map((r) => (
+                    <option key={r.slug} value={r.name}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="intl-budget" className="block text-[11px] font-medium text-[#A8B8B0] mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="intl-budget" className="block text-[11px] font-medium text-[#A8B8B0]">
                 Daily Budget Tier
               </label>
-              <select
-                id="intl-budget"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="w-full rounded-xl border border-[#F5F3EC]/15 bg-[#071411] px-3 py-2 text-xs text-[#F5F3EC]"
-              >
-                <option value="all">Any Budget</option>
-                <option value="budget">Budget (≤ $95/day)</option>
-                <option value="standard">Standard ($96 – $180/day)</option>
-                <option value="luxury">Luxury (&gt; $180/day)</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="intl-budget"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#071411] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="all">Any Budget</option>
+                  <option value="budget">Budget (≤ $95/day)</option>
+                  <option value="standard">Standard ($96 – $180/day)</option>
+                  <option value="luxury">Luxury (&gt; $180/day)</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="intl-duration" className="block text-[11px] font-medium text-[#A8B8B0] mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="intl-duration" className="block text-[11px] font-medium text-[#A8B8B0]">
                 Trip Duration
               </label>
-              <select
-                id="intl-duration"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="w-full rounded-xl border border-[#F5F3EC]/15 bg-[#071411] px-3 py-2 text-xs text-[#F5F3EC]"
-              >
-                <option value="all">Any Duration</option>
-                <option value="short">Short (1–3 days)</option>
-                <option value="medium">Medium (4–6 days)</option>
-                <option value="long">Extended (6+ days)</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="intl-duration"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#071411] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="all">Any Duration</option>
+                  <option value="short">Short (1–3 days)</option>
+                  <option value="medium">Medium (4–6 days)</option>
+                  <option value="long">Extended (6+ days)</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="intl-season" className="block text-[11px] font-medium text-[#A8B8B0] mb-1">
+            <div className="space-y-1.5">
+              <label htmlFor="intl-season" className="block text-[11px] font-medium text-[#A8B8B0]">
                 Best Travel Month / Season
               </label>
-              <select
-                id="intl-season"
-                value={season}
-                onChange={(e) => setSeason(e.target.value)}
-                className="w-full rounded-xl border border-[#F5F3EC]/15 bg-[#071411] px-3 py-2 text-xs text-[#F5F3EC]"
-              >
-                <option value="all">Any Season</option>
-                <option value="March">March – May (Spring)</option>
-                <option value="June">June – August (Summer)</option>
-                <option value="September">September – November (Autumn)</option>
-                <option value="December">December – February (Winter)</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="intl-season"
+                  value={season}
+                  onChange={(e) => setSeason(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#071411] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="all">Any Season</option>
+                  <option value="March">March – May (Spring)</option>
+                  <option value="June">June – August (Summer)</option>
+                  <option value="September">September – November (Autumn)</option>
+                  <option value="December">December – February (Winter)</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
             </div>
           </div>
         </section>
