@@ -19,6 +19,7 @@ import {
 import type { DestinationSummary } from "@tripora/shared-types";
 import { api } from "@/lib/api";
 import { DestinationCard } from "@/components/ui/DestinationCard";
+import { SmartImage } from "@/components/ui/SmartImage";
 
 export interface InternationalCountryItem {
   iso_code: string;
@@ -37,7 +38,7 @@ export interface InternationalCountryItem {
   budget_usd: number;
   local_food: string[];
   festivals: string[];
-  hero_image_url: string;
+  hero_image_url: string | null;
   styles: string[];
   destination_count: number;
   popular_destinations: Array<{
@@ -57,7 +58,7 @@ export interface InternationalRegionItem {
   country_count: number;
   destination_count: number;
   sample_countries: Array<{ slug: string; name: string; flag: string }>;
-  hero_image_url: string;
+  hero_image_url: string | null;
 }
 
 export interface InternationalOverviewResponse {
@@ -460,12 +461,11 @@ export function InternationalClient({
                   className="group tripora-card flex flex-col overflow-hidden rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] hover:border-[#E9B86A]/50 transition-all"
                 >
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#071411]">
-                    <Image
+                    <SmartImage
                       src={country.hero_image_url}
                       alt={`${country.name} travel guide`}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 25vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      locationLabel={`${country.flag} ${country.name}`}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                     <div className="tripora-hero-overlay absolute inset-0 bg-gradient-to-t from-[#071411]/90 via-transparent to-transparent" />
                     <div className="absolute left-3 right-3 bottom-3 flex items-center justify-between gap-2">

@@ -171,6 +171,26 @@ FEATURE_FLAG_DEFAULTS = [
 
 async def ensure_seed_data(db: AsyncSession) -> None:
     """Idempotently seed RBAC roles, provider configs, feature flags, and Rameswaram reference dataset."""
+    from sqlalchemy import text
+    for ddl in (
+        "ALTER TABLE media_assets ADD COLUMN thumbnail_url VARCHAR(800)",
+        "ALTER TABLE media_assets ADD COLUMN source_website VARCHAR(120)",
+        "ALTER TABLE media_assets ADD COLUMN creator_name VARCHAR(200)",
+        "ALTER TABLE media_assets ADD COLUMN licence_name VARCHAR(120)",
+        "ALTER TABLE media_assets ADD COLUMN image_category VARCHAR(48) NOT NULL DEFAULT 'main_destination'",
+        "ALTER TABLE media_assets ADD COLUMN verification_status VARCHAR(32) NOT NULL DEFAULT 'verified'",
+        "ALTER TABLE media_assets ADD COLUMN last_verified_at TIMESTAMP",
+        "ALTER TABLE media_assets ADD COLUMN country_name VARCHAR(120)",
+        "ALTER TABLE media_assets ADD COLUMN region_name VARCHAR(120)",
+        "ALTER TABLE media_assets ADD COLUMN city_name VARCHAR(120)",
+        "ALTER TABLE media_assets ADD COLUMN attraction_name VARCHAR(180)",
+    ):
+        try:
+            async with db.begin_nested():
+                await db.execute(text(ddl))
+        except Exception:
+            pass
+
     settings = get_settings()
 
     # 1. Permissions & Roles
@@ -434,17 +454,48 @@ async def ensure_seed_data(db: AsyncSession) -> None:
             existing_d.destination_type = "city"
 
     # Ensure image MediaAssets exist by URL
+    from datetime import datetime, timezone
+    from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
+
     existing_assets = {
         a.url: a for a in (await db.execute(select(MediaAsset))).scalars().all()
     }
 
-    def get_or_create_asset(url: str, alt: str) -> MediaAsset:
+    def get_or_create_asset(url: str, alt: str, slug_key: str | None = None) -> MediaAsset:
+        meta = VERIFIED_MEDIA_REGISTRY.get(slug_key or "")
         if url in existing_assets:
-            return existing_assets[url]
+            asset = existing_assets[url]
+            if meta:
+                asset.alt_text = meta.get("alt_text", alt)
+                asset.attribution = meta.get("attribution", asset.attribution)
+                asset.source_page_url = meta.get("source_page_url", asset.source_page_url)
+                asset.thumbnail_url = meta.get("thumbnail_url")
+                asset.source_website = meta.get("source_website")
+                asset.creator_name = meta.get("creator_name")
+                asset.licence_name = meta.get("licence_name")
+                asset.verification_status = "verified"
+                asset.last_verified_at = datetime.now(timezone.utc)
+                asset.country_name = meta.get("country")
+                asset.region_name = meta.get("region")
+                asset.city_name = meta.get("city")
+            return asset
         asset = MediaAsset(
             url=url,
-            alt_text=alt,
-            attribution="Wikimedia Commons / Tripora Verified Media",
+            thumbnail_url=meta.get("thumbnail_url") if meta else url,
+            alt_text=meta.get("alt_text", alt) if meta else alt,
+            attribution=meta.get("attribution") if meta else "Wikimedia Commons / Tripora Verified Media",
+            source_page_url=meta.get("source_page_url") if meta else None,
+            source_website=meta.get("source_website") if meta else "Wikimedia Commons",
+            creator_name=meta.get("creator_name") if meta else None,
+            licence_name=meta.get("licence_name") if meta else None,
+            image_category="main_destination",
+            verification_status="verified" if meta else "pending",
+            last_verified_at=datetime.now(timezone.utc) if meta else None,
+            country_name=meta.get("country") if meta else None,
+            region_name=meta.get("region") if meta else None,
+            city_name=meta.get("city") if meta else None,
+            width=meta.get("width") if meta else None,
+            height=meta.get("height") if meta else None,
             licence_id=cc_licence.id,
             data_source_id=seed_source.id,
         )
@@ -458,7 +509,7 @@ async def ensure_seed_data(db: AsyncSession) -> None:
         target_url = IMAGE_BY_SLUG.get(d_row.slug)
         if not target_url:
             continue
-        target_asset = get_or_create_asset(target_url, f"{d_row.name} scenic photograph")
+        target_asset = get_or_create_asset(target_url, f"{d_row.name} scenic photograph", d_row.slug)
         await db.flush()
         primary_img = (
             await db.execute(
@@ -501,8 +552,8 @@ async def ensure_seed_data(db: AsyncSession) -> None:
             db.add(region_obj)
             await db.flush()
 
-        img_url = IMAGE_BY_SLUG.get(item["slug"], "/images/destinations/rameswaram.png")
-        asset = get_or_create_asset(img_url, f"{item['name']}, {c_obj.name}")
+        img_url = IMAGE_BY_SLUG.get(item["slug"])
+        asset = get_or_create_asset(img_url, f"{item['name']}, {c_obj.name}", item["slug"]) if img_url else None
         await db.flush()
 
         dest_obj = Destination(
@@ -566,7 +617,8 @@ async def ensure_seed_data(db: AsyncSession) -> None:
         )
         db.add(dest_obj)
         await db.flush()
-        db.add(DestinationImage(destination_id=dest_obj.id, media_asset_id=asset.id, is_hero=True))
+        if asset is not None:
+            db.add(DestinationImage(destination_id=dest_obj.id, media_asset_id=asset.id, is_hero=True))
 
         for attr_entry in item["attractions"]:
             if isinstance(attr_entry, dict):
@@ -581,7 +633,7 @@ async def ensure_seed_data(db: AsyncSession) -> None:
                     Attraction(
                         destination_id=dest_obj.id,
                         category_id=cats[a_cat].id,
-                        media_asset_id=asset.id,
+                        media_asset_id=asset.id if asset is not None else None,
                         data_source_id=seed_source.id,
                         slug=a_slug,
                         name=a_name,
@@ -615,7 +667,7 @@ async def ensure_seed_data(db: AsyncSession) -> None:
                     Attraction(
                         destination_id=dest_obj.id,
                         category_id=cats[a_cat].id,
-                        media_asset_id=asset.id,
+                        media_asset_id=asset.id if asset is not None else None,
                         data_source_id=seed_source.id,
                         slug=a_slug,
                         name=a_name,

@@ -2,10 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { useLocale } from "@/lib/locale-context";
+import { SmartImage } from "@/components/ui/SmartImage";
 
 interface DestinationCardProps {
   destination: DestinationSummary;
@@ -28,17 +28,12 @@ export function DestinationCard({ destination, tone = "dark" }: DestinationCardP
         href={`/destinations/${destination.slug}`}
         className="relative aspect-[16/10] w-full overflow-hidden bg-[#071411] block"
       >
-        {destination.hero_image_url ? (
-          <Image
-            src={destination.hero_image_url}
-            alt={`${destination.name}, ${destination.country_name}`}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="h-full w-full bg-gradient-to-br from-[#173B55] to-[#102B26]" />
-        )}
+        <SmartImage
+          src={destination.hero_image_url}
+          alt={`${destination.name}, ${destination.country_name}`}
+          locationLabel={`${destination.name}, ${destination.country_name}`}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+        />
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-[#071411]/90 via-transparent to-transparent"

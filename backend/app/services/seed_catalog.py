@@ -16,6 +16,7 @@ from app.services.shirdi_catalog import (
     SHIRDI_AND_NEARBY_DESTINATIONS,
     SHIRDI_IMAGE_BY_SLUG,
 )
+from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
 
 _BASE_GLOBAL_COUNTRIES = [
     ("IND", "India", "Asia", "INR", "en", "Asia/Kolkata"),
@@ -49,41 +50,11 @@ for _c in INTERNATIONAL_COUNTRIES:
             )
         )
 
-# Maps destination slug -> image path in /images/destinations/
-IMAGE_BY_SLUG = {
-    "rameswaram-india": "/images/destinations/rameswaram.png",
-    "jaipur-india": "/images/destinations/jaipur.png",
-    "varanasi-india": "/images/destinations/varanasi.jpg",
-    "munnar-kerala-india": "/images/destinations/munnar.jpg",
-    "goa-india": "/images/destinations/goa.jpg",
-    "hyderabad-india": "/images/destinations/hyderabad.jpg",
-    "hampi-india": "/images/destinations/hampi.jpg",
-    "coorg-india": "/images/destinations/coorg.jpg",
-    "kyoto-japan": "/images/destinations/kyoto.png",
-    "bali-indonesia": "/images/destinations/bali.jpg",
-    "singapore-city": "/images/destinations/singapore.jpg",
-    "amalfi-coast-italy": "/images/destinations/amalfi.png",
-    "paris-france": "/images/destinations/paris.jpg",
-    "swiss-alps-interlaken": "/images/destinations/interlaken.jpg",
-    "cairo-giza-egypt": "/images/destinations/cairo.jpg",
-    "cape-town-south-africa": "/images/destinations/capetown.jpg",
-    "petra-jordan": "/images/destinations/petra.jpg",
-    "new-york-city-usa": "/images/destinations/nyc.jpg",
-    "cusco-machu-picchu-peru": "/images/destinations/machupicchu.jpg",
-    "queenstown-new-zealand": "/images/destinations/queenstown.jpg",
-    "rishikesh-india": "/images/destinations/rishikesh.jpg",
-    "manali-india": "/images/destinations/manali.jpg",
-    "andaman-havelock-india": "/images/destinations/andaman.jpg",
-    "tirupati-india": "/images/destinations/tirupati.jpg",
-    "araku-vizag-india": "/images/destinations/araku.jpg",
-    **{
-        d["slug"]: COUNTRY_BY_ISO3.get(d["country_iso"], {}).get(
-            "hero_image_url", "/images/destinations/kyoto.png"
-        )
-        for d in INTERNATIONAL_EXTRA_DESTINATIONS
-    },
-    **INDIA_EXPANSION_IMAGE_BY_SLUG,
-    **SHIRDI_IMAGE_BY_SLUG,
+# Maps destination slug -> verified Wikimedia Commons URL (never a mismatched fallback)
+IMAGE_BY_SLUG: dict[str, str] = {
+    k: v["url"]
+    for k, v in VERIFIED_MEDIA_REGISTRY.items()
+    if not k.startswith("country:") and v.get("url")
 }
 
 TRANSIT_UPDATES_EXISTING = {

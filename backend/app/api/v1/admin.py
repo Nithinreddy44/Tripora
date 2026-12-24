@@ -20,7 +20,7 @@ from app.integrations.payment_providers import list_payment_gateways_status
 from app.models.auth import Role, User, UserRole
 from app.models.bookings import BookingRecord, BookingSearchEvent
 from app.models.community import CommunityPost, KnowledgeDocument, Notification, Report, Review
-from app.models.geography import Attraction, Country, Destination, DestinationImage, Region
+from app.models.geography import Attraction, Country, Destination, DestinationImage, MediaAsset, Region
 from app.models.operations import (
     AIUsageLog,
     APIProviderConfig,
@@ -1234,3 +1234,136 @@ async def admin_mongodb_sync_from_sql(
     await write_audit_log(db, auth.user.id, "mongodb.sql_synced", "mongodb", mdb.name, counts)
     await db.commit()
     return {"database": mdb.name, "synced": counts}
+
+
+class MediaAssetUpdateIn(BaseModel):
+    verification_status: str | None = Field(default=None, pattern="^(verified|pending|flagged|removed)$")
+    url: str | None = Field(default=None, max_length=800)
+    alt_text: str | None = Field(default=None, max_length=300)
+    attribution: str | None = Field(default=None, max_length=300)
+    source_page_url: str | None = Field(default=None, max_length=800)
+    source_website: str | None = Field(default=None, max_length=120)
+    creator_name: str | None = Field(default=None, max_length=200)
+    licence_name: str | None = Field(default=None, max_length=120)
+    image_category: str | None = Field(default=None, max_length=48)
+
+
+@router.get("/images")
+async def admin_list_images(
+    status: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=250),
+    auth: AuthContext = Depends(require_permissions("admin:destinations:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    """List MediaAsset records with linked destination metadata for admin image verification."""
+    stmt = select(MediaAsset).order_by(MediaAsset.updated_at.desc()).limit(limit)
+    if status and status != "all":
+        stmt = stmt.where(MediaAsset.verification_status == status)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                MediaAsset.alt_text.ilike(like),
+                MediaAsset.country_name.ilike(like),
+                MediaAsset.region_name.ilike(like),
+                MediaAsset.city_name.ilike(like),
+                MediaAsset.url.ilike(like),
+            )
+        )
+    assets = list((await db.execute(stmt)).scalars().all())
+    # Map asset_id -> destination names
+    dest_links = (
+        await db.execute(
+            select(DestinationImage.media_asset_id, Destination.name, Destination.slug)
+            .join(Destination, DestinationImage.destination_id == Destination.id)
+        )
+    ).all()
+    dests_by_asset: dict[uuid.UUID, list[dict[str, str]]] = {}
+    for asset_id, dname, dslug in dest_links:
+        dests_by_asset.setdefault(asset_id, []).append({"name": dname, "slug": dslug})
+
+    return {
+        "total": len(assets),
+        "items": [
+            {
+                "id": str(a.id),
+                "url": a.url,
+                "thumbnail_url": a.thumbnail_url or a.url,
+                "alt_text": a.alt_text,
+                "attribution": a.attribution,
+                "source_page_url": a.source_page_url,
+                "source_website": a.source_website,
+                "creator_name": a.creator_name,
+                "licence_name": a.licence_name,
+                "image_category": a.image_category,
+                "verification_status": a.verification_status,
+                "last_verified_at": a.last_verified_at.isoformat() if a.last_verified_at else None,
+                "country_name": a.country_name,
+                "region_name": a.region_name,
+                "city_name": a.city_name,
+                "destinations": dests_by_asset.get(a.id, []),
+            }
+            for a in assets
+        ],
+    }
+
+
+@router.patch("/images/{asset_id}")
+async def admin_update_image(
+    asset_id: uuid.UUID,
+    payload: MediaAssetUpdateIn,
+    auth: AuthContext = Depends(require_permissions("admin:destinations:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Approve, flag, remove, or replace a destination/attraction MediaAsset."""
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == asset_id))).scalar_one_or_none()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found")
+
+    if payload.url is not None:
+        asset.url = payload.url.strip()
+        asset.thumbnail_url = payload.url.strip()
+    if payload.alt_text is not None:
+        asset.alt_text = payload.alt_text.strip()
+    if payload.attribution is not None:
+        asset.attribution = payload.attribution.strip()
+    if payload.source_page_url is not None:
+        asset.source_page_url = payload.source_page_url.strip() or None
+    if payload.source_website is not None:
+        asset.source_website = payload.source_website.strip() or None
+    if payload.creator_name is not None:
+        asset.creator_name = payload.creator_name.strip() or None
+    if payload.licence_name is not None:
+        asset.licence_name = payload.licence_name.strip() or None
+    if payload.image_category is not None:
+        asset.image_category = payload.image_category.strip()
+    if payload.verification_status is not None:
+        asset.verification_status = payload.verification_status
+        if payload.verification_status == "verified":
+            asset.last_verified_at = datetime.now(timezone.utc)
+
+    await write_audit_log(
+        db,
+        auth.user.id,
+        "media.image_reviewed",
+        "media_asset",
+        str(asset.id),
+        metadata={"verification_status": asset.verification_status, "url": asset.url},
+    )
+    await db.commit()
+    linked_slugs = (
+        await db.execute(
+            select(Destination.slug)
+            .join(DestinationImage, DestinationImage.destination_id == Destination.id)
+            .where(DestinationImage.media_asset_id == asset.id)
+        )
+    ).scalars().all()
+    for slug in linked_slugs:
+        await cache_service.delete(f"destination:detail:{slug}")
+    return {
+        "id": str(asset.id),
+        "url": asset.url,
+        "verification_status": asset.verification_status,
+        "last_verified_at": asset.last_verified_at.isoformat() if asset.last_verified_at else None,
+    }

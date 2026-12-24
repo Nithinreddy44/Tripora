@@ -1,252 +1,172 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import { ChevronLeft, ChevronRight, Expand, ImageOff, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck, X } from "lucide-react";
+import { SmartImage } from "@/components/ui/SmartImage";
 
 export interface GalleryPhoto {
   src: string;
   alt: string;
-  caption?: string;
+  caption?: string | null;
   attribution?: string | null;
   licenceName?: string | null;
   sourceUrl?: string | null;
 }
 
+export interface GalleryItem {
+  url: string;
+  thumbnail_url?: string | null;
+  alt_text: string;
+  attribution?: string | null;
+  source_page_url?: string | null;
+  licence_name?: string | null;
+  image_category?: string | null;
+  verification_status?: string;
+}
+
 export function ImageGallery({
   photos,
-  fallbackLabel = "Destination",
+  fallbackLabel,
+  items,
+  title,
 }: {
-  photos: GalleryPhoto[];
+  photos?: GalleryPhoto[];
   fallbackLabel?: string;
+  items?: GalleryItem[];
+  title?: string;
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const touchStartX = useRef<number | null>(null);
+  const normalized: GalleryItem[] =
+    items ??
+    (photos ?? []).map((p) => ({
+      url: p.src,
+      thumbnail_url: p.src,
+      alt_text: p.alt || p.caption || fallbackLabel || "Destination photo",
+      attribution: p.attribution ?? null,
+      source_page_url: p.sourceUrl ?? null,
+      licence_name: p.licenceName ?? null,
+    }));
 
-  const safeIdx = Math.min(activeIdx, Math.max(0, photos.length - 1));
-  const active = photos[safeIdx];
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (lightboxOpen) {
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [lightboxOpen]);
+  const label = title || fallbackLabel || "Destination";
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!lightboxOpen || photos.length <= 1) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        setActiveIdx((i) => (i + 1) % photos.length);
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        setActiveIdx((i) => (i - 1 + photos.length) % photos.length);
-      }
+    if (activeIndex === null || !normalized.length) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveIndex(null);
+      if (e.key === "ArrowRight")
+        setActiveIndex((i) => (i === null ? 0 : (i + 1) % normalized.length));
+      if (e.key === "ArrowLeft")
+        setActiveIndex((i) => (i === null ? 0 : (i - 1 + normalized.length) % normalized.length));
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxOpen, photos.length]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, normalized.length]);
 
-  if (photos.length === 0) {
-    return (
-      <div className="flex aspect-[16/9] w-full flex-col items-center justify-center rounded-2xl border border-[#F5F3EC]/12 bg-[#0c1e1a] p-6 text-center text-[#A8B8B0]">
-        <ImageOff className="h-8 w-8 text-[#E9B86A]/70 mb-2" aria-hidden="true" />
-        <p className="text-sm font-medium text-[#F5F3EC]">{fallbackLabel}</p>
-        <p className="mt-1 text-xs">Licensed photography will appear once verified.</p>
-      </div>
-    );
-  }
+  if (!normalized.length) return null;
 
-  const goPrev = () => setActiveIdx((i) => (i - 1 + photos.length) % photos.length);
-  const goNext = () => setActiveIdx((i) => (i + 1) % photos.length);
+  const active = activeIndex !== null ? normalized[activeIndex] : null;
 
   return (
-    <div className="space-y-3">
-      <div
-        className="group relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#F5F3EC]/12 bg-[#071411]"
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current === null || photos.length <= 1) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-          const delta = endX - touchStartX.current;
-          if (delta > 45) goPrev();
-          else if (delta < -45) goNext();
-          touchStartX.current = null;
-        }}
-      >
-        <Image
-          src={active.src}
-          alt={active.alt}
-          fill
-          loading="lazy"
-          sizes="(max-width: 1024px) 100vw, 75vw"
-          className="object-cover transition-transform duration-500 motion-reduce:transition-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#071411]/90 via-transparent to-transparent"
-        />
-
-        {/* Top-right expand button */}
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          aria-label="Open full-screen photo viewer"
-          className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/25 bg-[#071411]/80 px-3 py-1.5 text-xs font-medium text-[#F5F3EC] backdrop-blur hover:border-[#E9B86A] cursor-pointer"
-        >
-          <Expand className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
-          View Gallery
-        </button>
-
-        {photos.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous photo"
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F5F3EC]/25 bg-[#071411]/75 p-2 text-[#F5F3EC] hover:border-[#E9B86A] cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next photo"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F5F3EC]/25 bg-[#071411]/75 p-2 text-[#F5F3EC] hover:border-[#E9B86A] cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </>
-        )}
-
-        <div className="absolute bottom-0 inset-x-0 px-4 py-3 flex flex-wrap items-end justify-between gap-2 text-xs text-[#F5F3EC]">
-          <div>
-            {active.caption && <p className="font-medium">{active.caption}</p>}
-            {(active.attribution || active.licenceName) && (
-              <p className="mt-0.5 text-[11px] text-[#A8B8B0]">
-                {active.attribution}
-                {active.licenceName ? ` · Licence: ${active.licenceName}` : ""}
-              </p>
-            )}
-          </div>
-          {photos.length > 1 && (
-            <span className="rounded bg-[#071411]/80 px-2 py-0.5 text-[11px] text-[#E9B86A]">
-              {safeIdx + 1} / {photos.length}
-            </span>
-          )}
-        </div>
+    <>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {normalized.map((item, idx) => (
+          <button
+            key={`${item.url}-${idx}`}
+            type="button"
+            onClick={() => setActiveIndex(idx)}
+            className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] text-left cursor-pointer"
+          >
+            <SmartImage
+              src={item.thumbnail_url || item.url}
+              alt={item.alt_text || label}
+              locationLabel={label}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071411]/90 via-[#071411]/55 to-transparent p-3">
+              <p className="line-clamp-1 text-xs font-medium text-[#F5F3EC]">{item.alt_text}</p>
+              {item.licence_name && (
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#A8B8B0]">
+                  <ShieldCheck className="h-3 w-3 text-[#8cd7c8]" aria-hidden="true" />
+                  {item.licence_name}
+                </p>
+              )}
+            </div>
+          </button>
+        ))}
       </div>
 
-      {photos.length > 1 && (
-        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
-          {photos.map((photo, idx) => (
+      {active && activeIndex !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={active.alt_text}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setActiveIndex(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
-              key={`${photo.src}-${idx}`}
               type="button"
-              onClick={() => setActiveIdx(idx)}
-              aria-label={`View image ${idx + 1}: ${photo.alt}`}
-              aria-pressed={idx === safeIdx}
-              className={`relative aspect-[16/10] overflow-hidden rounded-lg border transition-all cursor-pointer ${
-                idx === safeIdx
-                  ? "border-[#E9B86A] ring-2 ring-[#E9B86A]/40"
-                  : "border-[#F5F3EC]/12 opacity-70 hover:opacity-100"
-              }`}
+              onClick={() => setActiveIndex(null)}
+              aria-label="Close full-size image"
+              className="absolute right-3 top-3 z-10 rounded-full bg-black/60 p-2 text-white hover:bg-black/80 cursor-pointer"
             >
-              <Image
-                src={photo.src}
-                alt=""
-                fill
-                loading="lazy"
-                sizes="160px"
-                className="object-cover"
-              />
+              <X className="h-4 w-4" />
             </button>
-          ))}
+
+            <div className="relative aspect-[16/10] w-full bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={active.url}
+                alt={active.alt_text}
+                className="h-full w-full object-contain"
+              />
+              {normalized.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() =>
+                      setActiveIndex((activeIndex - 1 + normalized.length) % normalized.length)
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white hover:bg-black/80 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => setActiveIndex((activeIndex + 1) % normalized.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white hover:bg-black/80 cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F5F3EC]/10 px-5 py-3.5 text-xs">
+              <div>
+                <p className="font-semibold text-[#F5F3EC]">{active.alt_text}</p>
+                {active.attribution && <p className="mt-0.5 text-[#A8B8B0]">{active.attribution}</p>}
+              </div>
+              {active.source_page_url && (
+                <a
+                  href={active.source_page_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#E9B86A] hover:underline"
+                >
+                  Source &amp; Licence
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       )}
-
-      {/* Fullscreen Accessible Lightbox via Native <dialog> */}
-      <dialog
-        ref={dialogRef}
-        onClose={() => setLightboxOpen(false)}
-        onClick={(e) => {
-          if (e.target === dialogRef.current) setLightboxOpen(false);
-        }}
-        aria-label={`${active.alt} photo viewer`}
-        className="m-auto max-h-[92vh] w-[min(94vw,1120px)] rounded-2xl border border-[#F5F3EC]/20 bg-[#071411] p-4 sm:p-6 text-[#F5F3EC] backdrop:bg-black/85"
-      >
-        <div className="flex items-center justify-between gap-4 pb-3 border-b border-[#F5F3EC]/10">
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-sm">{active.caption || active.alt}</p>
-            {(active.attribution || active.licenceName) && (
-              <p className="truncate text-xs text-[#A8B8B0]">
-                {active.attribution}
-                {active.licenceName ? ` · ${active.licenceName}` : ""}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            aria-label="Close gallery viewer"
-            className="rounded-lg border border-[#F5F3EC]/20 p-2 text-[#F5F3EC] hover:border-[#E9B86A]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-black">
-          <Image
-            src={active.src}
-            alt={active.alt}
-            fill
-            sizes="90vw"
-            className="object-contain"
-          />
-          {photos.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={goPrev}
-                aria-label="Previous photo"
-                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F5F3EC]/25 bg-[#071411]/85 p-2.5 text-[#F5F3EC] hover:border-[#E9B86A]"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next photo"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F5F3EC]/25 bg-[#071411]/85 p-2.5 text-[#F5F3EC] hover:border-[#E9B86A]"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </>
-          )}
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A8B8B0]">
-          <span>Use Left/Right arrow keys or Escape to close.</span>
-          {active.sourceUrl && (
-            <a
-              href={active.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#E9B86A] hover:underline"
-            >
-              View media source →
-            </a>
-          )}
-        </div>
-      </dialog>
-    </div>
+    </>
   );
 }

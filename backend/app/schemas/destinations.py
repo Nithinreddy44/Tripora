@@ -7,11 +7,17 @@ from pydantic import BaseModel, Field
 
 class MediaGalleryItemOut(BaseModel):
     url: str
+    thumbnail_url: str | None = None
     alt_text: str
     attribution: str | None = None
     source_page_url: str | None = None
+    source_website: str | None = None
+    creator_name: str | None = None
     licence_name: str | None = None
     licence_code: str | None = None
+    image_category: str = "main_destination"
+    verification_status: str = "verified"
+    last_verified_at: datetime | None = None
     is_hero: bool = False
 
 
@@ -106,6 +112,10 @@ class DestinationSummaryOut(BaseModel):
     view_count: int = 0
     travel_styles: list[str] = []
     hero_image_url: str | None = None
+    hero_image_attribution: str | None = None
+    hero_image_licence: str | None = None
+    hero_image_source_url: str | None = None
+    hero_image_verified: bool = False
     verification_status: str
     is_published: bool
     is_featured: bool

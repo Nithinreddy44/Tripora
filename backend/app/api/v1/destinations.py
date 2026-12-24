@@ -65,9 +65,18 @@ def to_destination_summary(
     d: Destination, distance_km: float | None = None
 ) -> DestinationSummaryOut:
     hero_url = None
+    hero_attr = None
+    hero_lic = None
+    hero_src = None
+    hero_verified = False
     for img in sorted(d.images, key=lambda x: (not x.is_hero, x.sort_order)):
-        if img.media_asset:
-            hero_url = img.media_asset.url
+        asset = img.media_asset
+        if asset and getattr(asset, "verification_status", "verified") not in ("flagged", "removed"):
+            hero_url = asset.url
+            hero_attr = asset.attribution
+            hero_lic = asset.licence_name
+            hero_src = asset.source_page_url
+            hero_verified = getattr(asset, "verification_status", "verified") == "verified"
             break
     return DestinationSummaryOut(
         id=d.id,
@@ -92,6 +101,10 @@ def to_destination_summary(
         view_count=d.view_count,
         travel_styles=_safe_json_list(d.travel_styles_json),
         hero_image_url=hero_url,
+        hero_image_attribution=hero_attr,
+        hero_image_licence=hero_lic,
+        hero_image_source_url=hero_src,
+        hero_image_verified=hero_verified,
         verification_status=d.verification_status,
         is_published=d.is_published,
         is_featured=d.is_featured,

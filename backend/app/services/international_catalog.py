@@ -6,6 +6,8 @@ Keeps India logically separated (/india) while sharing reusable destination & at
 
 from datetime import date
 
+from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
+
 LAST_VERIFIED_DATE = "2026-12-24"
 
 
@@ -62,7 +64,11 @@ def _c(
         "visa_source_url": visa_source_url,
         "safety_advisory": safety_advisory,
         "last_verified": LAST_VERIFIED_DATE,
-        "hero_image_url": hero_image_url,
+        "hero_image_url": (VERIFIED_MEDIA_REGISTRY.get(f"country:{slug}") or {}).get("url"),
+        "image_attribution": (VERIFIED_MEDIA_REGISTRY.get(f"country:{slug}") or {}).get("attribution"),
+        "image_licence": (VERIFIED_MEDIA_REGISTRY.get(f"country:{slug}") or {}).get("licence_name"),
+        "image_source_url": (VERIFIED_MEDIA_REGISTRY.get(f"country:{slug}") or {}).get("source_page_url"),
+        "image_verified": bool(VERIFIED_MEDIA_REGISTRY.get(f"country:{slug}")),
         "styles": styles,
         "latitude": lat,
         "longitude": lon,

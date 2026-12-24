@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowLeft,
   Calendar,
@@ -20,6 +19,7 @@ import {
 } from "lucide-react";
 import type { DestinationSummary } from "@tripora/shared-types";
 import { DestinationCard } from "@/components/ui/DestinationCard";
+import { SmartImage } from "@/components/ui/SmartImage";
 
 export interface CountryDetailData {
   iso_code: string;
@@ -44,7 +44,10 @@ export interface CountryDetailData {
   visa_entry_note: string;
   visa_source_url: string;
   safety_advisory: string;
-  hero_image_url: string;
+  hero_image_url: string | null;
+  image_attribution?: string | null;
+  image_licence?: string | null;
+  image_source_url?: string | null;
   styles: string[];
   latitude: number;
   longitude: number;
@@ -66,7 +69,10 @@ export interface CountryDetailData {
     name: string;
     flag: string;
     capital: string;
-    hero_image_url: string;
+    hero_image_url: string | null;
+  image_attribution?: string | null;
+  image_licence?: string | null;
+  image_source_url?: string | null;
   }>;
   currency_info: {
     local_currency: string;
@@ -85,12 +91,12 @@ export function CountryDetailClient({ country }: { country: CountryDetailData })
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-[#F5F3EC]/10 bg-[#071411]">
         <div className="absolute inset-0">
-          <Image
+          <SmartImage
             src={country.hero_image_url}
             alt={`${country.name} travel guide`}
-            fill
+            locationLabel={`${country.flag} ${country.name}`}
             priority
-            className="object-cover opacity-40"
+            className="h-full w-full object-cover opacity-40"
           />
           <div className="tripora-hero-overlay absolute inset-0 bg-gradient-to-b from-[#071411]/75 via-[#071411]/70 to-[#071411]" />
         </div>

@@ -56,6 +56,21 @@ class MediaAsset(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     source_page_url: Mapped[str | None] = mapped_column(String(800), nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    thumbnail_url: Mapped[str | None] = mapped_column(String(800), nullable=True)
+    source_website: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    creator_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    licence_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    image_category: Mapped[str] = mapped_column(
+        String(48), default="main_destination", server_default="main_destination", nullable=False
+    )
+    verification_status: Mapped[str] = mapped_column(
+        String(32), default="verified", server_default="verified", index=True, nullable=False
+    )
+    last_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    country_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    region_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    city_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    attraction_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
     licence_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("media_licences.id", ondelete="SET NULL"), nullable=True
     )

@@ -23,6 +23,25 @@ logger = structlog.get_logger("tripora.api")
 async def lifespan(_: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        from sqlalchemy import text
+        for ddl in (
+            "ALTER TABLE media_assets ADD COLUMN thumbnail_url VARCHAR(800)",
+            "ALTER TABLE media_assets ADD COLUMN source_website VARCHAR(120)",
+            "ALTER TABLE media_assets ADD COLUMN creator_name VARCHAR(200)",
+            "ALTER TABLE media_assets ADD COLUMN licence_name VARCHAR(120)",
+            "ALTER TABLE media_assets ADD COLUMN image_category VARCHAR(48) NOT NULL DEFAULT 'main_destination'",
+            "ALTER TABLE media_assets ADD COLUMN verification_status VARCHAR(32) NOT NULL DEFAULT 'verified'",
+            "ALTER TABLE media_assets ADD COLUMN last_verified_at TIMESTAMP WITH TIME ZONE",
+            "ALTER TABLE media_assets ADD COLUMN country_name VARCHAR(120)",
+            "ALTER TABLE media_assets ADD COLUMN region_name VARCHAR(120)",
+            "ALTER TABLE media_assets ADD COLUMN city_name VARCHAR(120)",
+            "ALTER TABLE media_assets ADD COLUMN attraction_name VARCHAR(180)",
+        ):
+            try:
+                async with conn.begin_nested():
+                    await conn.execute(text(ddl))
+            except Exception:
+                pass
     async with AsyncSessionLocal() as db:
         await ensure_seed_data(db)
         if is_mongo_configured():
