@@ -200,10 +200,42 @@ interface TravelHubBundle {
   local_transport: LocalTransportItem[];
 }
 
+function formatLocalIsoDate(dt: Date): string {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function addDaysIso(baseIso: string, days: number): string {
-  const dt = new Date(`${baseIso}T00:00:00`);
+  const dt = new Date(`${baseIso}T12:00:00`);
   dt.setDate(dt.getDate() + Math.max(1, days));
-  return dt.toISOString().slice(0, 10);
+  return formatLocalIsoDate(dt);
+}
+
+function computeInclusiveEndDate(startIso: string, days: number): string {
+  const dt = new Date(`${startIso}T12:00:00`);
+  if (Number.isNaN(dt.getTime())) return "";
+  dt.setDate(dt.getDate() + Math.max(1, days) - 1);
+  return formatLocalIsoDate(dt);
+}
+
+function computeInclusiveStartDate(endIso: string, days: number): string {
+  const dt = new Date(`${endIso}T12:00:00`);
+  if (Number.isNaN(dt.getTime())) return "";
+  dt.setDate(dt.getDate() - (Math.max(1, days) - 1));
+  return formatLocalIsoDate(dt);
+}
+
+function formatReadableDate(iso: string): string {
+  const dt = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(dt);
 }
 
 function defaultTomorrowIso(): string {
@@ -675,11 +707,13 @@ function PlanTripContent() {
                       key={days}
                       type="button"
                       onClick={() => {
-                        setEndDate("");
                         setDurationDays(days);
+                        if (startDate) {
+                          setEndDate(computeInclusiveEndDate(startDate, days));
+                        }
                       }}
                       className={`rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
-                        durationDays === days && !endDate
+                        durationDays === days
                           ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411]"
                           : "border-[#F5F3EC]/20 bg-[#071411] text-[#F5F3EC]"
                       }`}
@@ -697,8 +731,11 @@ function PlanTripContent() {
                   max={14}
                   value={durationDays}
                   onChange={(e) => {
-                    setEndDate("");
-                    setDurationDays(Number(e.target.value));
+                    const days = Number(e.target.value);
+                    setDurationDays(days);
+                    if (startDate) {
+                      setEndDate(computeInclusiveEndDate(startDate, days));
+                    }
                   }}
                   className="w-full accent-[#E9B86A]"
                 />
@@ -712,7 +749,15 @@ function PlanTripContent() {
                       id="planner-start-date"
                       type="date"
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      onChange={(e) => {
+                        const nextStart = e.target.value;
+                        setStartDate(nextStart);
+                        if (nextStart) {
+                          setEndDate(computeInclusiveEndDate(nextStart, durationDays));
+                        } else {
+                          setEndDate("");
+                        }
+                      }}
                       className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
                     />
                   </div>
@@ -725,11 +770,25 @@ function PlanTripContent() {
                       type="date"
                       min={startDate || undefined}
                       value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
+                      onChange={(e) => {
+                        const nextEnd = e.target.value;
+                        setEndDate(nextEnd);
+                        if (nextEnd && !startDate) {
+                          setStartDate(computeInclusiveStartDate(nextEnd, durationDays));
+                        }
+                      }}
                       className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
                     />
                   </div>
                 </div>
+
+                {startDate && endDate && !dateValidationError && (
+                  <p className="rounded-xl border border-[#E9B86A]/30 bg-[#071411]/75 px-3.5 py-2 text-xs text-[#F5F3EC]">
+                    <span className="text-[#E9B86A] font-semibold">Detected Dates:</span>{" "}
+                    {formatReadableDate(startDate)} → {formatReadableDate(endDate)} ({durationDays}{" "}
+                    {durationDays === 1 ? "day" : "days"})
+                  </p>
+                )}
 
                 {dateValidationError && (
                   <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 text-xs text-red-300">
