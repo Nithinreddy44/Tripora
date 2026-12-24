@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookMarked, ChevronDown, Compass, LogOut, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Sun, User, X } from "lucide-react";
+import { Bell, BookMarked, Calendar, ChevronDown, Compass, Globe2, Info, LogOut, MapPin, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Sun, Train, User, X } from "lucide-react";
 import { TriporaLogo } from "@/components/brand/TriporaLogo";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -11,12 +11,12 @@ import { useTheme } from "@/lib/theme-context";
 import { MobileBottomNav } from "./MobileBottomNav";
 
 const NAV_LINKS = [
-  { href: "/explore", key: "explore" },
-  { href: "/india", key: "india" },
-  { href: "/international", key: "international" },
-  { href: "/travel", key: "travelHub" },
-  { href: "/plan-trip", key: "planTrip" },
-  { href: "/about", key: "about" },
+  { href: "/explore", key: "explore", icon: Compass },
+  { href: "/india", key: "india", icon: MapPin },
+  { href: "/international", key: "international", icon: Globe2 },
+  { href: "/travel", key: "travelHub", icon: Train },
+  { href: "/plan-trip", key: "planTrip", icon: Calendar },
+  { href: "/about", key: "about", icon: Info },
 ];
 
 export function SiteHeader() {
@@ -275,119 +275,145 @@ export function SiteHeader() {
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-panel"
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="inline-flex lg:hidden items-center gap-2 rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-1.5 text-sm font-medium text-[#F5F3EC]"
+          className="inline-flex lg:hidden h-10 items-center gap-2 rounded-xl border border-[#F5F3EC]/20 bg-[#102B26] px-3.5 text-sm font-semibold text-[#F5F3EC] transition-colors hover:border-[#E9B86A]/50 cursor-pointer"
         >
           {mobileOpen ? (
             <X className="h-4 w-4" aria-hidden="true" />
           ) : (
             <Menu className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>Menu</span>
+          <span>{mobileOpen ? "Close" : "Menu"}</span>
         </button>
       </div>
 
       {mobileOpen && (
         <div
           id="mobile-nav-panel"
-          className="lg:hidden border-t border-[#F5F3EC]/10 bg-[#0b1f1a] px-4 py-4 space-y-3"
+          className="lg:hidden border-t border-[#F5F3EC]/12 bg-[#0b1f1a]/98 backdrop-blur-xl px-4 py-5 space-y-5 shadow-2xl rounded-b-3xl"
         >
           <nav aria-label="Mobile Primary">
-            <ul className="divide-y divide-[#F5F3EC]/8">
-              {NAV_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-3 text-base font-medium text-[#F5F3EC] hover:text-[#E9B86A]"
-                  >
-                    {t(item.key)}
-                  </Link>
-                </li>
-              ))}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A8B8B0] mb-2.5">
+              Destinations &amp; Planning
+            </p>
+            <ul className="grid grid-cols-2 gap-2.5">
+              {NAV_LINKS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex h-12 items-center gap-2.5 rounded-2xl border px-3.5 text-sm font-semibold transition-colors ${
+                        active
+                          ? "border-[#E9B86A] bg-[#E9B86A] text-[#102B26] shadow-sm"
+                          : "border-[#F5F3EC]/12 bg-[#102B26]/65 text-[#F5F3EC] hover:border-[#E9B86A]/45"
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#102B26]" : "text-[#E9B86A]"}`} aria-hidden="true" />
+                      <span className="truncate">{t(item.key)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#F5F3EC]/10">
-            <select
-              aria-label="Currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-2 text-sm text-[#F5F3EC]"
-            >
-              <option value="USD">USD</option>
-              <option value="INR">INR</option>
-              <option value="EUR">EUR</option>
-              <option value="JPY">JPY</option>
-            </select>
+          <div className="space-y-2.5 border-t border-[#F5F3EC]/10 pt-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A8B8B0]">
+              Preferences
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="relative">
+                <select
+                  aria-label="Currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/18 bg-[#102B26] pl-3 pr-7 text-xs font-semibold text-[#F5F3EC]"
+                >
+                  <option value="USD">USD</option>
+                  <option value="INR">INR</option>
+                  <option value="EUR">EUR</option>
+                  <option value="JPY">JPY</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
 
-            <select
-              aria-label="Language"
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as "en" | "hi" | "ta" | "te" | "ml" | "kn")}
-              className="rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-2 text-sm text-[#F5F3EC]"
-            >
-              <option value="en">EN</option>
-              <option value="hi">HI</option>
-              <option value="ta">TA</option>
-              <option value="te">TE</option>
-              <option value="ml">ML</option>
-              <option value="kn">KN</option>
-            </select>
+              <div className="relative">
+                <select
+                  aria-label="Language"
+                  value={locale}
+                  onChange={(e) => setLocale(e.target.value as "en" | "hi" | "ta" | "te" | "ml" | "kn")}
+                  className="h-10 w-full appearance-none rounded-xl border border-[#F5F3EC]/18 bg-[#102B26] pl-3 pr-7 text-xs font-semibold text-[#F5F3EC]"
+                >
+                  <option value="en">EN</option>
+                  <option value="hi">HI</option>
+                  <option value="ta">TA</option>
+                  <option value="te">TE</option>
+                  <option value="ml">ML</option>
+                  <option value="kn">KN</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
 
-            <button
-              type="button"
-              onClick={cycleTheme}
-              aria-label={`Theme: ${theme}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 bg-[#102B26] px-3 py-2 text-xs text-[#F5F3EC]"
-            >
-              {theme === "light" ? (
-                <Sun className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
-              ) : theme === "dark" ? (
-                <Moon className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
-              ) : (
-                <Monitor className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
-              )}
-              {theme === "system" ? "Device" : theme === "light" ? "Light" : "Dark"}
-            </button>
+              <button
+                type="button"
+                onClick={cycleTheme}
+                aria-label={`Theme: ${theme}`}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#F5F3EC]/18 bg-[#102B26] px-2.5 text-xs font-semibold text-[#F5F3EC] cursor-pointer"
+              >
+                {theme === "light" ? (
+                  <Sun className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+                ) : theme === "dark" ? (
+                  <Moon className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+                ) : (
+                  <Monitor className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />
+                )}
+                <span>{theme === "system" ? "Device" : theme === "light" ? "Light" : "Dark"}</span>
+              </button>
+            </div>
+          </div>
 
+          <div className="border-t border-[#F5F3EC]/10 pt-4">
             {user ? (
-              <>
+              <div className="grid grid-cols-2 gap-2.5">
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg bg-[#1D7162] px-4 py-2 text-sm font-medium text-[#F5F3EC]"
+                  className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1D7162] px-4 text-sm font-semibold text-[#F5F3EC]"
                 >
                   Dashboard
                 </Link>
-                {isAdmin && (
+                {isAdmin ? (
                   <Link
                     href="/admin"
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg border border-[#E9B86A]/40 px-4 py-2 text-sm font-medium text-[#E9B86A]"
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E9B86A]/45 px-4 text-sm font-semibold text-[#E9B86A]"
                   >
                     Admin
                   </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      setMobileOpen(false);
+                    }}
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-[#F5F3EC]/20 px-4 text-sm font-semibold text-[#A8B8B0] cursor-pointer"
+                  >
+                    {t("signOut")}
+                  </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setMobileOpen(false);
-                  }}
-                  className="px-3 py-2 text-sm text-[#A8B8B0]"
-                >
-                  {t("signOut")}
-                </button>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
                     openAuthModal("login");
                   }}
-                  className="rounded-lg border border-[#F5F3EC]/20 px-4 py-2 text-sm text-[#F5F3EC] cursor-pointer"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#F5F3EC]/20 bg-[#102B26] px-4 text-sm font-semibold text-[#F5F3EC] cursor-pointer"
                 >
                   {t("signIn")}
                 </button>
@@ -397,11 +423,11 @@ export function SiteHeader() {
                     setMobileOpen(false);
                     openAuthModal("register");
                   }}
-                  className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411] cursor-pointer"
+                  className="inline-flex h-11 items-center justify-center rounded-xl bg-[#E9B86A] px-4 text-sm font-semibold text-[#102B26] shadow-sm cursor-pointer"
                 >
                   {t("getStarted")}
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>
