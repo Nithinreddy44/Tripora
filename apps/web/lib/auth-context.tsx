@@ -82,13 +82,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
       if (session.authenticated && session.user) {
         setUser(session.user);
-      } else if (hasSessionCookie()) {
-        try {
-          const refreshed = await api.post<{ user: AuthUser }>("/auth/refresh", {});
-          setUser(refreshed.user ?? null);
-        } catch {
-          setUser(null);
-        }
       } else {
         setUser(null);
       }

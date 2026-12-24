@@ -289,7 +289,7 @@ export function SiteHeader() {
       {mobileOpen && (
         <div
           id="mobile-nav-panel"
-          className="lg:hidden border-t border-[#F5F3EC]/12 bg-[#0b1f1a]/98 backdrop-blur-xl px-4 py-5 space-y-5 shadow-2xl rounded-b-3xl"
+          className="lg:hidden border-t border-[#F5F3EC]/12 bg-[#0b1f1a]/95 backdrop-blur-xl px-4 py-5 space-y-5 shadow-2xl rounded-b-3xl"
         >
           <nav aria-label="Mobile Primary">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A8B8B0] mb-2.5">
