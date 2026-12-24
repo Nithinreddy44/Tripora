@@ -26,7 +26,7 @@ INDIA_STATES_AND_UTS: list[tuple[str, str, str, str, str, str, float, float, lis
     ("karnataka", "Karnataka", "state", "IN-KA", "Bengaluru", "ಕರ್ನಾಟಕ", 15.3173, 75.7139, ["Vijayanagara", "Kodagu", "Mysuru", "Uttara Kannada"]),
     ("kerala", "Kerala", "state", "IN-KL", "Thiruvananthapuram", "കേരളം", 10.8505, 76.2711, ["Idukki", "Ernakulam", "Alappuzha", "Wayanad"]),
     ("madhya-pradesh", "Madhya Pradesh", "state", "IN-MP", "Bhopal", "मध्य प्रदेश", 22.9734, 78.6569, ["Chhatarpur", "Ujjain", "Jabalpur", "Mandla"]),
-    ("maharashtra", "Maharashtra", "state", "IN-MH", "Mumbai", "महाराष्ट्र", 19.7515, 75.7139, ["Chhatrapati Sambhajinagar", "Pune", "Raigad", "Mumbai"]),
+    ("maharashtra", "Maharashtra", "state", "IN-MH", "Mumbai", "महाराष्ट्र", 19.7515, 75.7139, ["Ahilyanagar", "Nashik", "Chhatrapati Sambhajinagar", "Pune", "Mumbai"]),
     ("manipur", "Manipur", "state", "IN-MN", "Imphal", "মণিপুর", 24.6637, 93.9063, ["Bishnupur", "Imphal East", "Ukhrul"]),
     ("meghalaya", "Meghalaya", "state", "IN-ML", "Shillong", "Meghalaya", 25.4670, 91.3662, ["East Khasi Hills", "West Jaintia Hills", "West Garo Hills"]),
     ("mizoram", "Mizoram", "state", "IN-MZ", "Aizawl", "Mizoram", 23.1645, 92.9376, ["Aizawl", "Champhai", "Lunglei"]),
@@ -108,6 +108,17 @@ INDIA_CIRCUITS_DATA: list[dict] = [
         "recommended_days": 6,
         "stops": ["Coorg (Madikeri & Abbey Falls)", "Wayanad", "Munnar & Kochi"],
         "states": ["karnataka", "kerala"],
+    },
+    {
+        "slug": "shirdi-shani-trimbakeshwar-circuit",
+        "name": "Shirdi, Shani Shingnapur & Trimbakeshwar Spiritual Trail",
+        "circuit_type": "spiritual",
+        "is_official_designation": False,
+        "summary": "Tripora curated Maharashtra pilgrimage trail linking Sai Baba Samadhi Mandir in Shirdi (Ahilyanagar) with Shani Shingnapur and Trimbakeshwar Jyotirlinga (Nashik).",
+        "best_season": "October – March",
+        "recommended_days": 3,
+        "stops": ["Shirdi (Samadhi Mandir & Dwarkamai)", "Shani Shingnapur", "Nashik & Trimbakeshwar Jyotirlinga"],
+        "states": ["maharashtra"],
     },
 ]
 

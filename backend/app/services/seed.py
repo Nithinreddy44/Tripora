@@ -506,22 +506,44 @@ async def ensure_seed_data(db: AsyncSession) -> None:
             data_source_id=seed_source.id,
             tagline=item["tagline"],
             summary=item["summary"],
-            why_visit_json=json.dumps([item["tagline"], f"Explore top verified landmarks in {item['name']}."]),
-            local_experiences_json=json.dumps([f"Guided neighborhood walk & regional cuisine in {item['name']}"]),
-            food_and_cuisine_json=json.dumps([f"Regional specialties and local street flavors of {c_obj.name}"]),
-            culture_and_traditions=f"Respect local heritage sites, seasonal customs, and community norms across {item['name']}.",
-            transportation_info="See structured Air, Rail, and Bus connections below.",
+            historical_background=item.get("historical_background", ""),
+            why_visit_json=json.dumps(
+                item.get("why_visit")
+                or [item["tagline"], f"Explore top verified landmarks in {item['name']}."]
+            ),
+            local_experiences_json=json.dumps(
+                item.get("local_experiences")
+                or [f"Guided neighborhood walk & regional cuisine in {item['name']}"]
+            ),
+            food_and_cuisine_json=json.dumps(
+                item.get("food_and_cuisine")
+                or [f"Regional specialties and local street flavors of {c_obj.name}"]
+            ),
+            culture_and_traditions=item.get(
+                "culture_and_traditions",
+                f"Respect local heritage sites, seasonal customs, and community norms across {item['name']}.",
+            ),
+            transportation_info=item.get(
+                "transportation_info",
+                "See structured Air, Rail, and Bus connections below.",
+            ),
             transit_modes_json=json.dumps(item["transit"]),
-            travel_tips_json=json.dumps([
-                f"Best visited during {item['best_season']}.",
-                "Confirm seasonal transit timetables directly with official rail, flight, and bus operators.",
-            ]),
-            faqs_json=json.dumps([
-                {
-                    "question": f"How many days should I plan for {item['name']}?",
-                    "answer": f"Plan {item['days_min']} to {item['days_max']} days to cover core highlights comfortably.",
-                }
-            ]),
+            travel_tips_json=json.dumps(
+                item.get("travel_tips")
+                or [
+                    f"Best visited during {item['best_season']}.",
+                    "Confirm seasonal transit timetables directly with official rail, flight, and bus operators.",
+                ]
+            ),
+            faqs_json=json.dumps(
+                item.get("faqs")
+                or [
+                    {
+                        "question": f"How many days should I plan for {item['name']}?",
+                        "answer": f"Plan {item['days_min']} to {item['days_max']} days to cover core highlights comfortably.",
+                    }
+                ]
+            ),
             travel_styles_json=json.dumps(item["styles"]),
             latitude=item["latitude"],
             longitude=item["longitude"],
@@ -539,24 +561,68 @@ async def ensure_seed_data(db: AsyncSession) -> None:
         await db.flush()
         db.add(DestinationImage(destination_id=dest_obj.id, media_asset_id=asset.id, is_hero=True))
 
-        for a_slug, a_name, a_cat, a_desc, a_lat, a_lon, a_mins in item["attractions"]:
-            db.add(
-                Attraction(
-                    destination_id=dest_obj.id,
-                    category_id=cats[a_cat].id,
-                    media_asset_id=asset.id,
-                    data_source_id=seed_source.id,
-                    slug=a_slug,
-                    name=a_name,
-                    description=a_desc,
-                    latitude=a_lat,
-                    longitude=a_lon,
-                    recommended_duration_minutes=a_mins,
-                    verification_status="verified",
-                    is_published=True,
-                    is_seed_data=True,
+        for attr_entry in item["attractions"]:
+            if isinstance(attr_entry, dict):
+                a_slug = attr_entry["slug"]
+                a_name = attr_entry["name"]
+                a_cat = attr_entry["category"]
+                a_desc = attr_entry["description"]
+                a_lat = attr_entry["latitude"]
+                a_lon = attr_entry["longitude"]
+                a_mins = attr_entry.get("duration_minutes", 60)
+                db.add(
+                    Attraction(
+                        destination_id=dest_obj.id,
+                        category_id=cats[a_cat].id,
+                        media_asset_id=asset.id,
+                        data_source_id=seed_source.id,
+                        slug=a_slug,
+                        name=a_name,
+                        subcategory=attr_entry.get("subcategory"),
+                        address_text=attr_entry.get("address_text"),
+                        description=a_desc,
+                        history_significance=attr_entry.get("history_significance", ""),
+                        best_season=item["best_season"],
+                        visitor_rules=attr_entry.get("visitor_rules", ""),
+                        photography_rules=attr_entry.get("photography_rules", ""),
+                        facilities_json=json.dumps(attr_entry.get("facilities") or []),
+                        opening_hours_notes=attr_entry.get("opening_hours_notes"),
+                        entry_fee_notes=attr_entry.get("entry_fee_notes"),
+                        accessibility_notes=attr_entry.get("accessibility_notes"),
+                        website_url=attr_entry.get("website_url"),
+                        district_name=item.get("district_name"),
+                        state_slug=r_slug if c_obj.iso_code == "IND" else None,
+                        latitude=a_lat,
+                        longitude=a_lon,
+                        recommended_duration_minutes=a_mins,
+                        editorial_status="published",
+                        quality_score=92,
+                        verification_status="verified",
+                        is_published=True,
+                        is_seed_data=True,
+                    )
                 )
-            )
+            else:
+                a_slug, a_name, a_cat, a_desc, a_lat, a_lon, a_mins = attr_entry
+                db.add(
+                    Attraction(
+                        destination_id=dest_obj.id,
+                        category_id=cats[a_cat].id,
+                        media_asset_id=asset.id,
+                        data_source_id=seed_source.id,
+                        slug=a_slug,
+                        name=a_name,
+                        description=a_desc,
+                        district_name=item.get("district_name"),
+                        state_slug=r_slug if c_obj.iso_code == "IND" else None,
+                        latitude=a_lat,
+                        longitude=a_lon,
+                        recommended_duration_minutes=a_mins,
+                        verification_status="verified",
+                        is_published=True,
+                        is_seed_data=True,
+                    )
+                )
 
     await ensure_india_hierarchy_seeded(db)
 

@@ -7,6 +7,10 @@ from app.services.india_expansion_catalog import (
     INDIA_EXPANSION_DESTINATIONS,
     INDIA_EXPANSION_IMAGE_BY_SLUG,
 )
+from app.services.shirdi_catalog import (
+    SHIRDI_AND_NEARBY_DESTINATIONS,
+    SHIRDI_IMAGE_BY_SLUG,
+)
 
 GLOBAL_COUNTRIES = [
     ("IND", "India", "Asia", "INR", "en", "Asia/Kolkata"),
@@ -52,6 +56,7 @@ IMAGE_BY_SLUG = {
     "tirupati-india": "/images/destinations/tirupati.jpg",
     "araku-vizag-india": "/images/destinations/araku.jpg",
     **INDIA_EXPANSION_IMAGE_BY_SLUG,
+    **SHIRDI_IMAGE_BY_SLUG,
 }
 
 TRANSIT_UPDATES_EXISTING = {
@@ -878,4 +883,5 @@ NEW_GLOBAL_DESTINATIONS = [
         ],
     ),
     *INDIA_EXPANSION_DESTINATIONS,
+    *SHIRDI_AND_NEARBY_DESTINATIONS,
 ]
