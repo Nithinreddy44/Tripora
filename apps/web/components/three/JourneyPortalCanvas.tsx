@@ -395,18 +395,20 @@ function GlobeScene({
   const earthTexture = satelliteTexture ?? fallbackTexture;
 
   useEffect(() => {
-    const initial = latLonToVector3(18, 76, 7.4);
+    const mobileOffset = typeof window !== "undefined" && window.innerWidth < 640 ? 1.5 : 0;
+    const initial = latLonToVector3(18, 76, 7.4 + mobileOffset);
     camera.position.copy(initial);
     camera.lookAt(0, 0, 0);
   }, [camera]);
 
   useEffect(() => {
+    const mobileOffset = typeof window !== "undefined" && window.innerWidth < 640 ? 1.5 : 0;
     const distanceMap = {
-      earth: 7.4,
-      continent: 6.4,
-      country: 5.6,
-      region: 5.0,
-      destination: 4.7,
+      earth: 7.4 + mobileOffset,
+      continent: 6.4 + mobileOffset,
+      country: 5.6 + mobileOffset,
+      region: 5.0 + mobileOffset,
+      destination: 4.7 + mobileOffset,
     } as const;
     const dist = distanceMap[zoomLevel] ?? 7.4;
     const found = destinations.find((d) => d.slug === selectedSlug);

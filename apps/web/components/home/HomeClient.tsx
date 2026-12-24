@@ -370,8 +370,8 @@ export function HomeClient({
         />
 
         <div className="relative mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6 z-10">
+          <div className="grid items-center gap-8 lg:gap-10 lg:grid-cols-12">
+            <div className="min-w-0 w-full lg:col-span-6 space-y-6 z-10">
               <div className="space-y-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E9B86A]">
                   {t("heroEyebrow")}
@@ -503,7 +503,7 @@ export function HomeClient({
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="min-w-0 w-full lg:col-span-6">
               <JourneyPortalGlobe
                 destinations={initialDestinations}
                 selected={selectedDest}
