@@ -14,9 +14,11 @@ import {
   ExternalLink,
   Loader2,
   MapPin,
+  Search,
   Sparkles,
   Users,
   Wallet,
+  X,
 } from "lucide-react";
 import type { DestinationSummary, TripDetail } from "@tripora/shared-types";
 import { api, ApiError } from "@/lib/api";
@@ -29,14 +31,9 @@ import { Button } from "@/components/ui/Button";
 import { DestinationMap } from "@/components/maps/DestinationMap";
 
 const STEPS = [
-  "Destination",
-  "Dates",
-  "Travelers",
-  "Budget",
-  "Interests",
-  "Pace",
-  "Transport",
-  "Generate",
+  { id: 0, title: "Where & When", subtitle: "Destination & dates", icon: MapPin },
+  { id: 1, title: "Who & Budget", subtitle: "Travelers & spend", icon: Users },
+  { id: 2, title: "Style & Create", subtitle: "Interests & pace", icon: Sparkles },
 ] as const;
 
 const INTEREST_OPTIONS: Array<{ slug: string; label: string }> = [
@@ -54,6 +51,35 @@ const INTEREST_OPTIONS: Array<{ slug: string; label: string }> = [
   { slug: "relaxation", label: "Relaxation" },
   { slug: "family_activities", label: "Family activities" },
   { slug: "nightlife", label: "Nightlife" },
+];
+
+const BUDGET_OPTIONS: Array<{
+  tier: "budget" | "standard" | "premium" | "luxury";
+  label: string;
+  hint: string;
+}> = [
+  { tier: "budget", label: "Budget", hint: "Hostels, street food & public transit" },
+  { tier: "standard", label: "Standard", hint: "Comfort hotels, local cafes & cabs" },
+  { tier: "premium", label: "Premium", hint: "Boutique stays & curated tours" },
+  { tier: "luxury", label: "Luxury", hint: "Resorts, fine dining & private car" },
+];
+
+const PACE_OPTIONS: Array<{
+  key: "relaxed" | "balanced" | "packed";
+  title: string;
+  desc: string;
+}> = [
+  { key: "relaxed", title: "Relaxed", desc: "1–2 stops/day with slow mornings" },
+  { key: "balanced", title: "Balanced", desc: "2–3 top sights/day with lunch breaks" },
+  { key: "packed", title: "Packed", desc: "4+ clustered stops/day for maximizers" },
+];
+
+const TRANSPORT_OPTIONS = [
+  { key: "driving", label: "Car / Cab", note: "Road routing when available" },
+  { key: "walking", label: "Walking", note: "Great for heritage precincts" },
+  { key: "public_transport", label: "Train / Bus", note: "Local transit & rail" },
+  { key: "cycling", label: "Cycling", note: "Bike-friendly corridors" },
+  { key: "mixed", label: "Mixed", note: "Walking + regional transit" },
 ];
 
 function normalizeSearchText(value: string): string {
@@ -109,14 +135,6 @@ function scoreDestinationMatch(d: DestinationSummary, rawQuery: string): number 
   return 0;
 }
 
-const TRANSPORT_OPTIONS = [
-  { key: "driving", label: "Driving", note: "Supported by OpenRouteService road routing when configured." },
-  { key: "walking", label: "Walking", note: "Supported for short urban & heritage precincts." },
-  { key: "cycling", label: "Cycling", note: "Supported along cycle-friendly corridors." },
-  { key: "public_transport", label: "Public transport", note: "Timetables vary locally; geodesic distances shown." },
-  { key: "mixed", label: "Mixed transport", note: "Combines walking precincts with regional transit." },
-];
-
 function PlanTripContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -145,7 +163,7 @@ function PlanTripContent() {
   const [selectedSlug, setSelectedSlug] = useState(initialDestSlug);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [durationDays, setDurationDays] = useState(2);
+  const [durationDays, setDurationDays] = useState(3);
   const [adultsCount, setAdultsCount] = useState(2);
   const [childrenCount, setChildrenCount] = useState(0);
   const [infantsCount, setInfantsCount] = useState(0);
@@ -154,8 +172,8 @@ function PlanTripContent() {
   const [pace, setPace] = useState<"relaxed" | "balanced" | "packed">("balanced");
   const [interests, setInterests] = useState<string[]>([
     "religious_places",
-    "beaches",
     "historical_places",
+    "culture",
   ]);
   const [transportModes, setTransportModes] = useState<string[]>(["driving"]);
 
@@ -174,6 +192,11 @@ function PlanTripContent() {
       .map((entry) => entry.dest);
   }, [destinations, destSearch]);
 
+  const popularQuickPicks = useMemo(() => {
+    const featured = destinations.filter((d) => d.is_featured);
+    return (featured.length > 0 ? featured : destinations).slice(0, 6);
+  }, [destinations]);
+
   useEffect(() => {
     if (!destSearch.trim() || filteredDestinations.length === 0) return;
     const stillVisible = filteredDestinations.some((d) => d.slug === selectedSlug);
@@ -187,7 +210,6 @@ function PlanTripContent() {
     [destinations, selectedSlug]
   );
 
-  // Sync durationDays automatically when start & end dates are both provided
   useEffect(() => {
     if (!startDate || !endDate) return;
     const s = new Date(startDate);
@@ -257,7 +279,7 @@ function PlanTripContent() {
         transport_modes: transportModes,
       });
       setTrip(generated);
-      setStatusMsg("Itinerary generated and saved to your dashboard.");
+      setStatusMsg("Your itinerary is ready and saved to your dashboard.");
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 401) {
         await refreshUser(true);
@@ -286,84 +308,209 @@ function PlanTripContent() {
   };
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 pt-10 pb-24 sm:px-6 lg:px-8 lg:pb-10 space-y-8">
-      <div>
+    <div className="mx-auto max-w-[1320px] px-4 pt-8 pb-32 sm:px-6 lg:px-8 lg:pb-12 space-y-7">
+      {/* Header */}
+      <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E9B86A]">
           Smart Trip Planner
         </p>
         <h1 className="mt-2 font-heading text-3xl sm:text-4xl font-bold text-[#F5F3EC]">
-          Design Your Grounded Multi-Day Itinerary
+          Plan Your Trip in 3 Simple Steps
         </h1>
-        <p className="mt-2 text-sm text-[#A8B8B0] max-w-2xl">
-          Follow all 8 planning steps or refine preferences below. Every stop uses verified
-          database attractions, honest timing checks, and real routing distance.
+        <p className="mt-2 text-sm text-[#A8B8B0]">
+          Pick your destination, group size, and travel style. We build a day-by-day plan using
+          verified places and realistic travel times.
         </p>
       </div>
 
-      {/* 8-Step Interactive Progress Strip */}
-      <nav aria-label="Planner steps" className="flex overflow-x-auto pb-1 sm:grid sm:grid-cols-8 gap-2">
-        {STEPS.map((label, idx) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => setStep(idx)}
-            className={`shrink-0 min-w-[92px] sm:min-w-0 rounded-xl border px-2.5 py-2 text-left transition-colors ${
-              step === idx
-                ? "border-[#E9B86A] bg-[#102B26] text-[#F5F3EC]"
-                : idx < step
-                  ? "border-emerald-400/30 bg-[#0b1f1a] text-emerald-300"
-                  : "border-[#F5F3EC]/12 bg-[#0b1c18] text-[#A8B8B0]"
-            }`}
-          >
-            <span className="block text-[10px] uppercase tracking-wider opacity-75">
-              Step {idx + 1}
-            </span>
-            <span className="block truncate text-xs font-semibold">{label}</span>
-          </button>
-        ))}
+      {/* 3-Step Visual Progress Bar */}
+      <nav aria-label="Planner steps" className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        {STEPS.map((s) => {
+          const Icon = s.icon;
+          const isCurrent = step === s.id;
+          const isDone = step > s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setStep(s.id)}
+              className={`group flex items-center gap-3 rounded-2xl border p-3 sm:p-4 text-left transition-all ${
+                isCurrent
+                  ? "border-[#E9B86A] bg-[#102B26] text-[#F5F3EC] shadow-md"
+                  : isDone
+                    ? "border-emerald-400/35 bg-[#0b1f1a] text-[#F5F3EC]"
+                    : "border-[#F5F3EC]/12 bg-[#0b1c18] text-[#A8B8B0] hover:border-[#F5F3EC]/25"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
+                  isCurrent
+                    ? "bg-[#E9B86A] text-[#071411]"
+                    : isDone
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "bg-[#F5F3EC]/10 text-[#A8B8B0]"
+                }`}
+              >
+                {isDone ? <Check className="h-4 w-4" aria-hidden="true" /> : <Icon className="h-4 w-4" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">
+                  Step {s.id + 1} of 3
+                </span>
+                <span className="block truncate text-xs sm:text-sm font-semibold">{s.title}</span>
+                <span className="hidden sm:block truncate text-[11px] opacity-70">{s.subtitle}</span>
+              </span>
+            </button>
+          );
+        })}
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-12 items-start">
-        {/* Left/Main Active Step Wizard Card */}
+        {/* Left/Main Wizard Card */}
         <form
           onSubmit={handleGenerate}
-          className="lg:col-span-7 rounded-3xl border border-[#F5F3EC]/12 bg-[#102B26]/75 p-6 sm:p-8 space-y-6"
+          className="lg:col-span-7 rounded-3xl border border-[#F5F3EC]/15 bg-[#102B26]/80 p-5 sm:p-8 space-y-6"
         >
-          {/* Step 0: Destination */}
+          {/* STEP 1: WHERE & WHEN */}
           {step === 0 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 1 — Choose Destination</h2>
-              <input
-                type="search"
-                aria-label="Filter destinations"
-                value={destSearch}
-                onChange={(e) => setDestSearch(e.target.value)}
-                placeholder="Search destination, region, or country..."
-                className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-4 py-2.5 text-sm text-[#F5F3EC]"
-              />
-              <label htmlFor="planner-dest" className="block text-xs text-[#A8B8B0]">
-                Select destination
-              </label>
-              <select
-                id="planner-dest"
-                value={selectedSlug}
-                onChange={(e) => setSelectedSlug(e.target.value)}
-                className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
-              >
-                {(filteredDestinations.length > 0 ? filteredDestinations : destinations).map((d) => (
-                  <option key={d.id} value={d.slug}>
-                    {d.name}, {d.country_name}
-                  </option>
-                ))}
-              </select>
-              {destSearch.trim() && filteredDestinations.length === 0 && (
-                <p className="text-xs text-[#E9B86A]">
-                  No destination matched &ldquo;{destSearch.trim()}&rdquo; — showing all destinations.
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-[#F5F3EC]">Where do you want to go?</h2>
+                <p className="mt-1 text-xs text-[#A8B8B0]">
+                  Search by city, state, or country — or tap a popular destination below.
                 </p>
+              </div>
+
+              {/* Unified Search Input */}
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8B0]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  aria-label="Search destinations"
+                  value={destSearch}
+                  onChange={(e) => setDestSearch(e.target.value)}
+                  placeholder="Type a place (e.g. Shirdi, Goa, Jaipur, Bali)..."
+                  className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] pl-10 pr-10 py-3 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0]/60 focus:border-[#E9B86A] focus:outline-none"
+                />
+                {destSearch && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setDestSearch("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#A8B8B0] hover:text-[#F5F3EC]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Search Results Cards (when typing) OR Popular Quick Picks */}
+              {destSearch.trim() ? (
+                filteredDestinations.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A8B8B0]">
+                      Matching Destinations ({filteredDestinations.length})
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {filteredDestinations.slice(0, 6).map((d) => {
+                        const active = d.slug === selectedSlug;
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() => setSelectedSlug(d.slug)}
+                            className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
+                              active
+                                ? "border-[#E9B86A] bg-[#E9B86A]/15 text-[#F5F3EC]"
+                                : "border-[#F5F3EC]/12 bg-[#071411]/70 text-[#F5F3EC] hover:border-[#F5F3EC]/30"
+                            }`}
+                          >
+                            {d.hero_image_url ? (
+                              <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg">
+                                <Image
+                                  src={d.hero_image_url}
+                                  alt={d.name}
+                                  fill
+                                  sizes="56px"
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-lg bg-[#102B26]">
+                                <MapPin className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold">{d.name}</p>
+                              <p className="truncate text-[11px] text-[#A8B8B0]">
+                                {d.region_name ? `${d.region_name}, ` : ""}
+                                {d.country_name}
+                              </p>
+                            </div>
+                            {active && <Check className="h-4 w-4 shrink-0 text-[#E9B86A]" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-[#E9B86A]/30 bg-[#071411]/70 px-3.5 py-2.5 text-xs text-[#E9B86A]">
+                    No destination matched &ldquo;{destSearch.trim()}&rdquo; — pick from the full list below.
+                  </p>
+                )
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A8B8B0]">
+                    Popular Quick Picks
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {popularQuickPicks.map((d) => {
+                      const active = d.slug === selectedSlug;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setSelectedSlug(d.slug)}
+                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                            active
+                              ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411] font-semibold"
+                              : "border-[#F5F3EC]/20 bg-[#071411]/70 text-[#F5F3EC] hover:border-[#E9B86A]/50"
+                          }`}
+                        >
+                          {d.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
+              {/* Full Destination Dropdown (compact fallback for all 100 destinations) */}
+              <div>
+                <label htmlFor="planner-dest" className="block text-xs text-[#A8B8B0] mb-1.5">
+                  Or browse all destinations
+                </label>
+                <select
+                  id="planner-dest"
+                  value={selectedSlug}
+                  onChange={(e) => setSelectedSlug(e.target.value)}
+                  className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
+                >
+                  {destinations.map((d) => (
+                    <option key={d.id} value={d.slug}>
+                      {d.name} — {d.region_name ? `${d.region_name}, ` : ""}
+                      {d.country_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Selected Destination Preview */}
               {selectedDest && (
-                <div className="flex flex-col sm:flex-row gap-4 rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/70 p-4">
+                <div className="flex flex-col sm:flex-row gap-4 rounded-2xl border border-[#E9B86A]/35 bg-[#071411]/75 p-4">
                   {selectedDest.hero_image_url && (
                     <div className="relative h-28 sm:w-40 shrink-0 overflow-hidden rounded-xl">
                       <Image
@@ -377,62 +524,54 @@ function PlanTripContent() {
                   )}
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-[#E9B86A]">
-                      {selectedDest.region_name ? `${selectedDest.region_name}, ` : ""}
+                      Selected · {selectedDest.region_name ? `${selectedDest.region_name}, ` : ""}
                       {selectedDest.country_name}
                     </p>
                     <h3 className="font-bold text-[#F5F3EC]">{selectedDest.name}</h3>
                     <p className="text-xs text-[#A8B8B0] line-clamp-2">{selectedDest.summary}</p>
                     <p className="text-[11px] text-[#F5F3EC]/80 pt-1">
-                      Recommended stay: {selectedDest.recommended_days_min}–
-                      {selectedDest.recommended_days_max} days · Best: {selectedDest.best_season}
+                      Recommended: {selectedDest.recommended_days_min}–
+                      {selectedDest.recommended_days_max} days · Best season: {selectedDest.best_season}
                     </p>
                   </div>
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Step 1: Travel Dates */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 2 — Travel Dates &amp; Duration</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="planner-start-date" className="block text-xs text-[#A8B8B0] mb-1">
-                    Start Date (optional for flexible trips)
-                  </label>
-                  <input
-                    id="planner-start-date"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
-                  />
+              {/* Trip Duration & Dates */}
+              <div className="border-t border-[#F5F3EC]/10 pt-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-[#F5F3EC]">How many days?</h3>
+                  <span className="rounded-full bg-[#E9B86A]/15 px-3 py-1 text-xs font-semibold text-[#E9B86A]">
+                    {durationDays} {durationDays === 1 ? "day" : "days"}
+                  </span>
                 </div>
-                <div>
-                  <label htmlFor="planner-end-date" className="block text-xs text-[#A8B8B0] mb-1">
-                    End Date
-                  </label>
-                  <input
-                    id="planner-end-date"
-                    type="date"
-                    min={startDate || undefined}
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label htmlFor="planner-days" className="block text-xs text-[#A8B8B0] mb-1.5">
-                  Flexible Trip Duration: <strong className="text-[#E9B86A]">{durationDays} days</strong>
-                </label>
+                <div className="flex flex-wrap gap-2">
+                  {[2, 3, 5, 7].map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => {
+                        setEndDate("");
+                        setDurationDays(days);
+                      }}
+                      className={`rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
+                        durationDays === days && !endDate
+                          ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411]"
+                          : "border-[#F5F3EC]/20 bg-[#071411] text-[#F5F3EC]"
+                      }`}
+                    >
+                      {days} Days
+                    </button>
+                  ))}
+                </div>
+
                 <input
                   id="planner-days"
+                  aria-label="Trip duration in days"
                   type="range"
                   min={1}
-                  max={10}
+                  max={14}
                   value={durationDays}
                   onChange={(e) => {
                     setEndDate("");
@@ -440,24 +579,60 @@ function PlanTripContent() {
                   }}
                   className="w-full accent-[#E9B86A]"
                 />
-              </div>
 
-              {dateValidationError && (
-                <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 text-xs text-red-300">
-                  {dateValidationError}
-                </p>
-              )}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="planner-start-date" className="block text-xs text-[#A8B8B0] mb-1">
+                      Start Date (optional)
+                    </label>
+                    <input
+                      id="planner-start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="planner-end-date" className="block text-xs text-[#A8B8B0] mb-1">
+                      End Date (optional)
+                    </label>
+                    <input
+                      id="planner-end-date"
+                      type="date"
+                      min={startDate || undefined}
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
+                    />
+                  </div>
+                </div>
+
+                {dateValidationError && (
+                  <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+                    {dateValidationError}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
-          {/* Step 2: Travelers */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 3 — Travelers</h2>
-              <p className="text-xs text-[#A8B8B0]">
-                Used strictly to scale daily budget estimates and activity pacing.
-              </p>
-              <div className="grid gap-4 sm:grid-cols-3">
+          {/* STEP 2: WHO & BUDGET */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-[#F5F3EC]">Who is traveling?</h2>
+                  <span className="rounded-full bg-[#E9B86A]/15 px-3 py-1 text-xs font-semibold text-[#E9B86A]">
+                    {totalTravelers} {totalTravelers === 1 ? "traveler" : "travelers"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#A8B8B0]">
+                  Helps us estimate daily costs and family-friendly pacing.
+                </p>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
                 {[
                   { label: "Adults (13+)", val: adultsCount, min: 0, max: 20, set: setAdultsCount },
                   { label: "Children (2–12)", val: childrenCount, min: 0, max: 20, set: setChildrenCount },
@@ -465,16 +640,16 @@ function PlanTripContent() {
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="rounded-xl border border-[#F5F3EC]/15 bg-[#071411]/70 p-4 space-y-2.5"
+                    className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/75 p-4 space-y-2.5"
                   >
-                    <p className="text-xs text-[#A8B8B0]">{row.label}</p>
+                    <p className="text-xs font-medium text-[#A8B8B0]">{row.label}</p>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         aria-label={`Decrease ${row.label}`}
                         disabled={row.val <= row.min}
                         onClick={() => row.set(Math.max(row.min, row.val - 1))}
-                        className="h-9 w-9 shrink-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
+                        className="h-10 w-10 shrink-0 rounded-xl border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
                       >
                         −
                       </button>
@@ -489,14 +664,14 @@ function PlanTripContent() {
                           if (Number.isNaN(parsed)) return;
                           row.set(Math.min(row.max, Math.max(row.min, Math.trunc(parsed))));
                         }}
-                        className="w-full min-w-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] px-2 py-2 text-center text-sm font-semibold text-[#F5F3EC]"
+                        className="w-full min-w-0 rounded-xl border border-[#F5F3EC]/20 bg-[#0b1c18] px-2 py-2 text-center text-sm font-semibold text-[#F5F3EC]"
                       />
                       <button
                         type="button"
                         aria-label={`Increase ${row.label}`}
                         disabled={row.val >= row.max}
                         onClick={() => row.set(Math.min(row.max, row.val + 1))}
-                        className="h-9 w-9 shrink-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
+                        className="h-10 w-10 shrink-0 rounded-xl border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
                       >
                         +
                       </button>
@@ -504,239 +679,225 @@ function PlanTripContent() {
                   </div>
                 ))}
               </div>
+
               {totalTravelers < 1 && (
-                <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+                <p className="rounded-xl border border-red-400/30 bg-red-950/40 px-3.5 py-2.5 text-xs text-red-300">
                   Please select at least 1 traveler (adult, child, or infant).
                 </p>
               )}
+
+              {/* Budget Tier */}
+              <div className="border-t border-[#F5F3EC]/10 pt-5 space-y-4">
+                <div>
+                  <h3 className="text-base font-bold text-[#F5F3EC]">Comfort &amp; Budget Style</h3>
+                  <p className="mt-0.5 text-xs text-[#A8B8B0]">
+                    Choose a style that matches how you like to stay and travel.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {BUDGET_OPTIONS.map((opt) => {
+                    const active = budgetTier === opt.tier;
+                    return (
+                      <button
+                        key={opt.tier}
+                        type="button"
+                        onClick={() => setBudgetTier(opt.tier)}
+                        className={`rounded-2xl border p-4 text-left transition-all ${
+                          active
+                            ? "border-[#E9B86A] bg-[#E9B86A]/15 text-[#F5F3EC]"
+                            : "border-[#F5F3EC]/15 bg-[#071411]/75 text-[#A8B8B0] hover:border-[#F5F3EC]/30"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-[#E9B86A]">{opt.label}</span>
+                          {active && <Check className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed">{opt.hint}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="planner-currency" className="block text-xs text-[#A8B8B0] mb-1">
+                      Display Currency
+                    </label>
+                    <select
+                      id="planner-currency"
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value)}
+                      className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
+                    >
+                      {["INR", "USD", "EUR", "GBP", "JPY", "AUD", "AED", "SGD"].map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="custom-budget" className="block text-xs text-[#A8B8B0] mb-1">
+                      Target Total Budget in USD (optional)
+                    </label>
+                    <input
+                      id="custom-budget"
+                      type="number"
+                      min={0}
+                      placeholder="e.g. 400"
+                      value={customBudget}
+                      onChange={(e) => setCustomBudget(e.target.value)}
+                      className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Step 3: Budget */}
-          {step === 3 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 4 — Budget &amp; Currency</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {(["budget", "standard", "premium", "luxury"] as const).map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => setBudgetTier(tier)}
-                    className={`rounded-xl border py-3 text-xs font-semibold capitalize ${
-                      budgetTier === tier
-                        ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411]"
-                        : "border-[#F5F3EC]/20 bg-[#071411] text-[#F5F3EC]"
-                    }`}
-                  >
-                    {tier}
-                  </button>
-                ))}
+          {/* STEP 3: STYLE & CREATE */}
+          {step === 2 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-[#F5F3EC]">What do you want to experience?</h2>
+                <p className="mt-1 text-xs text-[#A8B8B0]">
+                  Tap all interests that fit your trip, then choose your pace and transport.
+                </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="custom-budget" className="block text-xs text-[#A8B8B0] mb-1">
-                    Optional Custom Target Total (USD)
-                  </label>
-                  <input
-                    id="custom-budget"
-                    type="number"
-                    min={0}
-                    placeholder="Leave blank for destination estimate"
-                    value={customBudget}
-                    onChange={(e) => setCustomBudget(e.target.value)}
-                    className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="planner-currency" className="block text-xs text-[#A8B8B0] mb-1">
-                    Display Currency
-                  </label>
-                  <select
-                    id="planner-currency"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-sm text-[#F5F3EC]"
-                  >
-                    {["USD", "INR", "EUR", "JPY"].map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <p className="text-xs text-[#A8B8B0]">
-                Estimates are approximate planning figures combining available entry fees and
-                destination reference baselines — not guaranteed quotes.
-              </p>
-            </div>
-          )}
-
-          {/* Step 4: Interests */}
-          {step === 4 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 5 — Travel Interests</h2>
-              <p className="text-xs text-[#A8B8B0]">
-                Select all themes to prioritize during attraction scoring &amp; selection.
-              </p>
+              {/* Interests */}
               <div className="flex flex-wrap gap-2">
-                {INTEREST_OPTIONS.map((tag) => (
-                  <button
-                    key={tag.slug}
-                    type="button"
-                    onClick={() => toggleInterest(tag.slug)}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      interests.includes(tag.slug)
-                        ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411]"
-                        : "border-[#F5F3EC]/20 bg-[#071411] text-[#A8B8B0] hover:text-[#F5F3EC]"
-                    }`}
-                  >
-                    {tag.label}
-                  </button>
-                ))}
+                {INTEREST_OPTIONS.map((opt) => {
+                  const selected = interests.includes(opt.slug);
+                  return (
+                    <button
+                      key={opt.slug}
+                      type="button"
+                      onClick={() => toggleInterest(opt.slug)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
+                        selected
+                          ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411] font-semibold"
+                          : "border-[#F5F3EC]/20 bg-[#071411]/75 text-[#F5F3EC] hover:border-[#E9B86A]/50"
+                      }`}
+                    >
+                      {selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          )}
 
-          {/* Step 5: Travel Pace */}
-          {step === 5 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 6 — Travel Pace</h2>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  {
-                    key: "relaxed" as const,
-                    title: "Relaxed",
-                    desc: "Up to 2 core sights/day with built-in coffee & rest breaks.",
-                  },
-                  {
-                    key: "balanced" as const,
-                    title: "Balanced",
-                    desc: "Up to 3 sights/day balancing landmarks and breathing room.",
-                  },
-                  {
-                    key: "packed" as const,
-                    title: "Packed",
-                    desc: "Up to 4+ clustered sights/day; includes tight-schedule warnings.",
-                  },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setPace(opt.key)}
-                    className={`rounded-2xl border p-4 text-left transition-colors ${
-                      pace === opt.key
-                        ? "border-[#E9B86A] bg-[#E9B86A]/15 text-[#F5F3EC]"
-                        : "border-[#F5F3EC]/15 bg-[#071411] text-[#A8B8B0]"
-                    }`}
-                  >
-                    <p className="font-semibold text-sm text-[#E9B86A]">{opt.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed">{opt.desc}</p>
-                  </button>
-                ))}
+              {/* Pace */}
+              <div className="border-t border-[#F5F3EC]/10 pt-5 space-y-3">
+                <h3 className="text-base font-bold text-[#F5F3EC]">Daily Pace</h3>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {PACE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setPace(opt.key)}
+                      className={`rounded-2xl border p-3.5 text-left transition-colors ${
+                        pace === opt.key
+                          ? "border-[#E9B86A] bg-[#E9B86A]/15 text-[#F5F3EC]"
+                          : "border-[#F5F3EC]/15 bg-[#071411]/75 text-[#A8B8B0]"
+                      }`}
+                    >
+                      <p className="font-semibold text-sm text-[#E9B86A]">{opt.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed">{opt.desc}</p>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* Step 6: Transport Preferences */}
-          {step === 6 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 7 — Transportation Preferences</h2>
-              <div className="space-y-2.5">
-                {TRANSPORT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => toggleTransport(opt.key)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left ${
-                      transportModes.includes(opt.key)
-                        ? "border-[#E9B86A] bg-[#071411] text-[#F5F3EC]"
-                        : "border-[#F5F3EC]/12 bg-[#071411]/50 text-[#A8B8B0]"
-                    }`}
-                  >
-                    <div>
-                      <p className="font-semibold text-sm">{opt.label}</p>
-                      <p className="text-xs opacity-80">{opt.note}</p>
-                    </div>
-                    {transportModes.includes(opt.key) && (
-                      <Check className="h-4 w-4 text-[#E9B86A] shrink-0" aria-hidden="true" />
-                    )}
-                  </button>
-                ))}
+              {/* Transport */}
+              <div className="border-t border-[#F5F3EC]/10 pt-5 space-y-3">
+                <h3 className="text-base font-bold text-[#F5F3EC]">How will you get around?</h3>
+                <div className="flex flex-wrap gap-2">
+                  {TRANSPORT_OPTIONS.map((opt) => {
+                    const selected = transportModes.includes(opt.key);
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => toggleTransport(opt.key)}
+                        title={opt.note}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
+                          selected
+                            ? "border-[#E9B86A] bg-[#E9B86A]/20 text-[#F5F3EC] font-semibold"
+                            : "border-[#F5F3EC]/15 bg-[#071411]/75 text-[#A8B8B0]"
+                        }`}
+                      >
+                        {selected && <Check className="h-3.5 w-3.5 text-[#E9B86A]" aria-hidden="true" />}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* Step 7: Review Summary */}
-          {step === 7 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-[#F5F3EC]">Step 8 — Review &amp; Generate</h2>
-              <div className="grid gap-3 sm:grid-cols-2 rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 text-xs">
-                <p>
-                  <strong className="text-[#E9B86A]">Destination:</strong> {selectedDest?.name}
+              {/* Final Review Summary */}
+              <div className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 text-xs space-y-1.5">
+                <p className="font-semibold uppercase tracking-wider text-[#E9B86A] text-[10px]">
+                  Trip Summary
                 </p>
-                <p>
-                  <strong className="text-[#E9B86A]">Duration:</strong> {durationDays} days
-                  {startDate ? ` (from ${startDate})` : ""}
-                </p>
-                <p>
-                  <strong className="text-[#E9B86A]">Travelers:</strong> {adultsCount} adults
-                  {childrenCount ? `, ${childrenCount} children` : ""}
-                  {infantsCount ? `, ${infantsCount} infants` : ""}
-                </p>
-                <p>
-                  <strong className="text-[#E9B86A]">Budget:</strong> {budgetTier} ({currency})
-                </p>
-                <p className="sm:col-span-2">
-                  <strong className="text-[#E9B86A]">Interests:</strong>{" "}
-                  {interests.map((x) => x.replace(/_/g, " ")).join(", ")}
-                </p>
-                <p className="sm:col-span-2">
-                  <strong className="text-[#E9B86A]">Pace &amp; Transit:</strong> {pace} ·{" "}
-                  {transportModes.join(", ")}
+                <p className="text-[#F5F3EC]">
+                  <strong>{selectedDest?.name || "Destination"}</strong> · {durationDays}{" "}
+                  {durationDays === 1 ? "day" : "days"}
+                  {startDate ? ` starting ${startDate}` : ""} · {totalTravelers}{" "}
+                  {totalTravelers === 1 ? "traveler" : "travelers"} ·{" "}
+                  <span className="capitalize">{budgetTier}</span> ({currency})
                 </p>
               </div>
             </div>
           )}
 
-          {/* Step Navigation Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F5F3EC]/10 pt-5">
+          {/* Clean Action Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F5F3EC]/12 pt-5">
             <button
               type="button"
               disabled={step === 0}
               onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5F3EC]/20 px-4 py-2 text-xs text-[#F5F3EC] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5F3EC]/20 px-4 py-2.5 text-xs font-medium text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]/50"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back
             </button>
 
-            <div className="flex items-center gap-2">
-              {step < STEPS.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9B86A]/45 bg-[#071411] px-4 py-2 text-xs font-semibold text-[#E9B86A]"
-                >
-                  Next Step
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {step < STEPS.length - 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void handleGenerate()}
+                    disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}
+                    className="rounded-xl px-3 py-2.5 text-xs font-medium text-[#A8B8B0] hover:text-[#E9B86A] disabled:opacity-40"
+                  >
+                    Quick Create
+                  </button>
+                  <Button
+                    type="button"
+                    onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
+                  >
+                    Continue
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </>
+              ) : (
+                <Button type="submit" disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}>
+                  {busy ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Creating Itinerary...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      Create My Itinerary
+                    </>
+                  )}
+                </Button>
               )}
-
-              <Button type="submit" disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}>
-                {busy ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    Generate Grounded Itinerary
-                  </>
-                )}
-              </Button>
             </div>
           </div>
 
@@ -755,10 +916,10 @@ function PlanTripContent() {
           )}
         </form>
 
-        {/* Right: Live Planner Snapshot OR Generated Result Preview */}
+        {/* Right: Live Trip Snapshot OR Generated Result Preview + Map */}
         <div className="lg:col-span-5 space-y-5">
           {trip ? (
-            <div className="rounded-3xl border border-[#F5F3EC]/12 bg-[#0c1e1a] p-6 space-y-5">
+            <div className="rounded-3xl border border-[#F5F3EC]/15 bg-[#102B26]/75 p-6 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-wider text-[#E9B86A]">
@@ -799,9 +960,9 @@ function PlanTripContent() {
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl border border-[#F5F3EC]/12 bg-[#0c1e1a] p-6 space-y-4">
+            <div className="rounded-3xl border border-[#F5F3EC]/15 bg-[#102B26]/75 p-6 space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#E9B86A]">
-                Live Trip Snapshot
+                Your Trip Snapshot
               </p>
               <div className="space-y-2.5 text-sm text-[#A8B8B0]">
                 <p className="flex items-center gap-2 text-[#F5F3EC]">
@@ -810,15 +971,16 @@ function PlanTripContent() {
                 </p>
                 <p className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
-                  {durationDays} days{startDate ? ` · Starts ${startDate}` : " · Flexible dates"}
+                  {durationDays} {durationDays === 1 ? "day" : "days"}
+                  {startDate ? ` · Starts ${startDate}` : " · Flexible dates"}
                 </p>
                 <p className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
-                  {totalTravelers} traveler(s) · {pace} pace
+                  {totalTravelers} {totalTravelers === 1 ? "traveler" : "travelers"} · {pace} pace
                 </p>
                 <p className="flex items-center gap-2">
                   <Wallet className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
-                  {budgetTier} budget tier ({currency})
+                  <span className="capitalize">{budgetTier}</span> ({currency})
                 </p>
                 <p className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
