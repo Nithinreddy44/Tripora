@@ -313,10 +313,43 @@ export function DestinationMap({
       const isSelected = selectedMarkerId === item.id;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = isSelected
-        ? "h-6 w-6 rounded-full border-2 border-[#F5F3EC] bg-[#E9B86A] ring-4 ring-[#E9B86A]/45 shadow-lg transition-transform scale-110"
-        : "h-4 w-4 rounded-full border-2 border-[#071411] bg-[#E9B86A] shadow-md transition-transform hover:scale-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5F3EC]";
+      btn.className =
+        "group relative flex flex-col items-center cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E9B86A] transition-transform duration-150 hover:scale-110";
       btn.setAttribute("aria-label", `${item.name}${item.category ? ` (${item.category})` : ""}`);
+
+      if (isSelected) {
+        const pulse = document.createElement("span");
+        pulse.className =
+          "absolute bottom-0 h-5 w-5 rounded-full bg-[#E9B86A]/45 animate-ping pointer-events-none";
+        btn.appendChild(pulse);
+      }
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 32 42");
+      svg.setAttribute("width", isSelected ? "36" : "30");
+      svg.setAttribute("height", isSelected ? "46" : "38");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.filter = "drop-shadow(0 4px 10px rgba(7, 20, 17, 0.35))";
+
+      const pinPath = document.createElementNS(svgNS, "path");
+      pinPath.setAttribute(
+        "d",
+        "M16 1C7.716 1 1 7.716 1 16c0 10.5 15 24.5 15 24.5S31 26.5 31 16C31 7.716 24.284 1 16 1z"
+      );
+      pinPath.setAttribute("fill", isSelected ? "#E9B86A" : "#102B26");
+      pinPath.setAttribute("stroke", isSelected ? "#071411" : "#F5F3EC");
+      pinPath.setAttribute("stroke-width", "2");
+
+      const innerDot = document.createElementNS(svgNS, "circle");
+      innerDot.setAttribute("cx", "16");
+      innerDot.setAttribute("cy", "15");
+      innerDot.setAttribute("r", "5.5");
+      innerDot.setAttribute("fill", isSelected ? "#071411" : "#E9B86A");
+
+      svg.appendChild(pinPath);
+      svg.appendChild(innerDot);
+      btn.appendChild(svg);
 
       const popupNode = document.createElement("div");
       popupNode.style.cssText = "color:#071411;font-family:Inter,sans-serif;padding:2px 4px;";
@@ -331,14 +364,14 @@ export function DestinationMap({
         popupNode.appendChild(p);
       }
 
-      const popup = new maplibregl.Popup({ offset: 14, focusAfterOpen: false }).setDOMContent(popupNode);
+      const popup = new maplibregl.Popup({ offset: 36, focusAfterOpen: false }).setDOMContent(popupNode);
 
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         selectHandlerRef.current?.(item);
       });
 
-      const marker = new maplibregl.Marker({ element: btn })
+      const marker = new maplibregl.Marker({ element: btn, anchor: "bottom" })
         .setLngLat([item.longitude, item.latitude])
         .setPopup(popup)
         .addTo(map);
