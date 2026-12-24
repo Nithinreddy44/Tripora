@@ -154,6 +154,49 @@ function ExploreContent() {
         </div>
       </div>
 
+      {/* India vs International Gateway */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
+        <Link
+          href="/india"
+          className="group flex items-center justify-between gap-4 rounded-2xl border border-[#1D7162]/35 bg-[#102B26]/65 p-5 hover:border-[#E9B86A]/55 transition-all"
+        >
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E9B86A]">
+              India-First Directory
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#F5F3EC] group-hover:text-[#E9B86A] transition-colors">
+              Explore India (28 States &amp; 8 UTs)
+            </h2>
+            <p className="mt-1 text-xs text-[#A8B8B0]">
+              State-by-state spiritual circuits, heritage forts, hill stations, and hidden gems.
+            </p>
+          </div>
+          <span className="shrink-0 rounded-xl bg-[#E9B86A] px-3.5 py-2 text-xs font-semibold text-[#071411]">
+            Open India →
+          </span>
+        </Link>
+
+        <Link
+          href="/international"
+          className="group flex items-center justify-between gap-4 rounded-2xl border border-[#F5F3EC]/15 bg-[#0b1f1a] p-5 hover:border-[#E9B86A]/55 transition-all"
+        >
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8cd7c8]">
+              Global Discovery
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-[#F5F3EC] group-hover:text-[#E9B86A] transition-colors">
+              Explore International (44+ Countries)
+            </h2>
+            <p className="mt-1 text-xs text-[#A8B8B0]">
+              7 world regions with visa notes, currency estimates, and country dossiers.
+            </p>
+          </div>
+          <span className="shrink-0 rounded-xl border border-[#E9B86A]/45 bg-[#102B26] px-3.5 py-2 text-xs font-semibold text-[#E9B86A]">
+            Open Global →
+          </span>
+        </Link>
+      </div>
+
       {/* Unified Search + Filter Controls */}
       <div className="mb-8 space-y-4">
         <DestinationSearchBar

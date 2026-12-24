@@ -14,6 +14,7 @@ from app.api.v1 import (
     destinations,
     health,
     india,
+    international,
     maps,
     media,
     notifications,
@@ -34,6 +35,7 @@ api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(countries.router)
+api_router.include_router(international.router)
 api_router.include_router(destinations.router)
 api_router.include_router(attractions.router)
 api_router.include_router(search.router)

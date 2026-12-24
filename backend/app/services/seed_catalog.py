@@ -7,12 +7,17 @@ from app.services.india_expansion_catalog import (
     INDIA_EXPANSION_DESTINATIONS,
     INDIA_EXPANSION_IMAGE_BY_SLUG,
 )
+from app.services.international_catalog import (
+    COUNTRY_BY_ISO3,
+    INTERNATIONAL_COUNTRIES,
+    INTERNATIONAL_EXTRA_DESTINATIONS,
+)
 from app.services.shirdi_catalog import (
     SHIRDI_AND_NEARBY_DESTINATIONS,
     SHIRDI_IMAGE_BY_SLUG,
 )
 
-GLOBAL_COUNTRIES = [
+_BASE_GLOBAL_COUNTRIES = [
     ("IND", "India", "Asia", "INR", "en", "Asia/Kolkata"),
     ("JPN", "Japan", "Asia", "JPY", "ja", "Asia/Tokyo"),
     ("IDN", "Indonesia", "Asia", "IDR", "id", "Asia/Makassar"),
@@ -27,6 +32,22 @@ GLOBAL_COUNTRIES = [
     ("PER", "Peru", "South America", "PEN", "es", "America/Lima"),
     ("NZL", "New Zealand", "Oceania", "NZD", "en", "Pacific/Auckland"),
 ]
+
+_seen_country_iso = {row[0] for row in _BASE_GLOBAL_COUNTRIES}
+GLOBAL_COUNTRIES = list(_BASE_GLOBAL_COUNTRIES)
+for _c in INTERNATIONAL_COUNTRIES:
+    if _c["iso_code"] not in _seen_country_iso:
+        _seen_country_iso.add(_c["iso_code"])
+        GLOBAL_COUNTRIES.append(
+            (
+                _c["iso_code"],
+                _c["name"],
+                _c["region"],
+                _c["currency"],
+                _c["languages"][0] if _c["languages"] else "en",
+                _c["timezone_hint"],
+            )
+        )
 
 # Maps destination slug -> image path in /images/destinations/
 IMAGE_BY_SLUG = {
@@ -55,6 +76,12 @@ IMAGE_BY_SLUG = {
     "andaman-havelock-india": "/images/destinations/andaman.jpg",
     "tirupati-india": "/images/destinations/tirupati.jpg",
     "araku-vizag-india": "/images/destinations/araku.jpg",
+    **{
+        d["slug"]: COUNTRY_BY_ISO3.get(d["country_iso"], {}).get(
+            "hero_image_url", "/images/destinations/kyoto.png"
+        )
+        for d in INTERNATIONAL_EXTRA_DESTINATIONS
+    },
     **INDIA_EXPANSION_IMAGE_BY_SLUG,
     **SHIRDI_IMAGE_BY_SLUG,
 }
@@ -884,4 +911,5 @@ NEW_GLOBAL_DESTINATIONS = [
     ),
     *INDIA_EXPANSION_DESTINATIONS,
     *SHIRDI_AND_NEARBY_DESTINATIONS,
+    *INTERNATIONAL_EXTRA_DESTINATIONS,
 ]

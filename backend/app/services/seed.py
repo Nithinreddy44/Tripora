@@ -354,7 +354,14 @@ async def ensure_seed_data(db: AsyncSession) -> None:
         c.iso_code: c for c in (await db.execute(select(Country))).scalars().all()
     }
     for iso_code, cname, continent, curr, lang, tz in GLOBAL_COUNTRIES:
-        iso2, official_name, capital = COUNTRY_EXTRA_METADATA.get(iso_code, (iso_code[:2], cname, None))
+        from app.services.international_catalog import COUNTRY_BY_ISO3
+
+        intl_meta = COUNTRY_BY_ISO3.get(iso_code)
+        default_iso2 = intl_meta["iso2"] if intl_meta else iso_code[:2]
+        default_capital = intl_meta["capital"] if intl_meta else None
+        iso2, official_name, capital = COUNTRY_EXTRA_METADATA.get(
+            iso_code, (default_iso2, cname, default_capital)
+        )
         if iso_code not in country_map:
             c = Country(
                 iso_code=iso_code,

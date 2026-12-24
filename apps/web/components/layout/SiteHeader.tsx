@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookMarked, Menu, Monitor, Moon, Search, ShieldCheck, Sun, User, X } from "lucide-react";
+import { Bell, BookMarked, ChevronDown, Compass, LogOut, Menu, Monitor, Moon, Search, Settings, ShieldCheck, Sun, User, X } from "lucide-react";
 import { TriporaLogo } from "@/components/brand/TriporaLogo";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -13,18 +13,19 @@ import { MobileBottomNav } from "./MobileBottomNav";
 const NAV_LINKS = [
   { href: "/explore", key: "explore" },
   { href: "/india", key: "india" },
+  { href: "/international", key: "international" },
   { href: "/travel", key: "travelHub" },
   { href: "/plan-trip", key: "planTrip" },
-  { href: "/assistant", key: "assistant" },
-  { href: "/community", key: "community" },
+  { href: "/about", key: "about" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, openAuthModal } = useAuth();
   const { currency, setCurrency, locale, setLocale, t } = useLocale();
   const { theme, cycleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -69,14 +70,14 @@ export function SiteHeader() {
                   ? pathname === "/explore"
                   : item.href === "/india"
                   ? pathname.startsWith("/india")
+                  : item.href === "/international"
+                  ? pathname.startsWith("/international")
                   : item.href === "/travel"
                   ? pathname.startsWith("/travel")
                   : item.href === "/plan-trip"
                   ? pathname.startsWith("/plan-trip")
-                  : item.href === "/assistant"
-                  ? pathname.startsWith("/assistant")
-                  : item.href === "/community"
-                  ? pathname.startsWith("/community")
+                  : item.href === "/about"
+                  ? pathname.startsWith("/about")
                   : false;
               return (
                 <li key={item.href}>
@@ -182,35 +183,88 @@ export function SiteHeader() {
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#102B26] border border-[#F5F3EC]/15 px-3.5 py-1.5 text-sm font-medium text-[#F5F3EC] hover:border-[#E9B86A]/50"
-              >
-                <User className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
-                {user.full_name.split(" ")[0]}
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                className="px-2 py-1.5 text-xs text-[#A8B8B0] hover:text-[#F5F3EC] cursor-pointer"
-              >
-                {t("signOut")}
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#102B26] border border-[#F5F3EC]/15 px-3.5 py-1.5 text-sm font-medium text-[#F5F3EC] hover:border-[#E9B86A]/50 cursor-pointer"
+                >
+                  <User className="h-4 w-4 text-[#E9B86A]" aria-hidden="true" />
+                  <span>{user.full_name.split(" ")[0]}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#A8B8B0]" aria-hidden="true" />
+                </button>
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    onMouseLeave={() => setAccountOpen(false)}
+                    className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#F5F3EC]/15 bg-[#0b1f1a] p-2 shadow-2xl space-y-1 z-50"
+                  >
+                    <Link
+                      href="/profile"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#F5F3EC] hover:bg-[#102B26]"
+                    >
+                      <User className="h-3.5 w-3.5 text-[#E9B86A]" />
+                      My Profile
+                    </Link>
+                    <Link
+                      href="/dashboard/trips"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#F5F3EC] hover:bg-[#102B26]"
+                    >
+                      <Compass className="h-3.5 w-3.5 text-[#E9B86A]" />
+                      My Trips &amp; Itineraries
+                    </Link>
+                    <Link
+                      href="/dashboard/saved"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#F5F3EC] hover:bg-[#102B26]"
+                    >
+                      <BookMarked className="h-3.5 w-3.5 text-[#E9B86A]" />
+                      Saved Destinations
+                    </Link>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#F5F3EC] hover:bg-[#102B26]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#E9B86A]" />
+                      Account Settings
+                    </Link>
+                    <div className="my-1 border-t border-[#F5F3EC]/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        void logout();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-300 hover:bg-[#102B26] cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <Link
-                href="/login"
-                className="px-2 py-1.5 text-sm font-medium text-[#A8B8B0] hover:text-[#F5F3EC]"
+              <button
+                type="button"
+                onClick={() => openAuthModal("login")}
+                className="px-2.5 py-1.5 text-sm font-medium text-[#A8B8B0] hover:text-[#F5F3EC] cursor-pointer"
               >
                 {t("signIn")}
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411] hover:bg-[#f0c67e]"
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuthModal("register")}
+                className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411] hover:bg-[#f0c67e] cursor-pointer"
               >
                 {t("getStarted")}
-              </Link>
+              </button>
             </div>
           )}
         </div>
@@ -327,20 +381,26 @@ export function SiteHeader() {
               </>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg border border-[#F5F3EC]/20 px-4 py-2 text-sm text-[#F5F3EC]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal("login");
+                  }}
+                  className="rounded-lg border border-[#F5F3EC]/20 px-4 py-2 text-sm text-[#F5F3EC] cursor-pointer"
                 >
                   {t("signIn")}
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411]"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openAuthModal("register");
+                  }}
+                  className="rounded-lg bg-[#E9B86A] px-4 py-2 text-sm font-semibold text-[#071411] cursor-pointer"
                 >
                   {t("getStarted")}
-                </Link>
+                </button>
               </>
             )}
           </div>

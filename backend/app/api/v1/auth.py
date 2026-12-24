@@ -131,6 +131,9 @@ async def register(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
+    if not payload.terms_accepted:
+        raise HTTPException(status_code=400, detail="You must accept the Terms and Conditions")
+
     existing = (
         await db.execute(select(User).where(User.email == payload.email.lower()))
     ).scalar_one_or_none()
@@ -154,7 +157,15 @@ async def register(
     db.add(user)
     await db.flush()
 
-    profile = UserProfile(user_id=user.id, full_name=payload.full_name.strip())
+    profile = UserProfile(
+        user_id=user.id,
+        full_name=payload.full_name.strip(),
+        home_country_code=(
+            payload.country.strip()[:4].upper()
+            if payload.country and payload.country.strip()
+            else None
+        ),
+    )
     prefs = UserPreference(user_id=user.id)
     db.add_all([profile, prefs, UserRole(user_id=user.id, role_id=customer_role.id)])
     await db.flush()

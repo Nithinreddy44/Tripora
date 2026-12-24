@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Bookmark, Heart } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -26,8 +25,7 @@ export function SaveFavoriteControl({
   compact = false,
   onChanged,
 }: SaveFavoriteControlProps) {
-  const router = useRouter();
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const [savedId, setSavedId] = useState<string | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,11 +53,7 @@ export function SaveFavoriteControl({
     };
   }, [user, destinationId, attractionId]);
 
-  const handleToggleSave = async () => {
-    if (!user) {
-      router.push("/login");
-      return;
-    }
+  const executeSave = async () => {
     setBusy(true);
     try {
       if (savedId) {
@@ -80,9 +74,23 @@ export function SaveFavoriteControl({
     }
   };
 
+  const handleToggleSave = async () => {
+    if (!user) {
+      openAuthModal("login", {
+        subtitle: "Sign in to save this place to your Tripora collection.",
+        onSuccess: executeSave,
+      });
+      return;
+    }
+    await executeSave();
+  };
+
   const handleToggleFavorite = async () => {
     if (!user) {
-      router.push("/login");
+      openAuthModal("login", {
+        subtitle: "Sign in to favorite this place.",
+        onSuccess: executeSave,
+      });
       return;
     }
     setBusy(true);
