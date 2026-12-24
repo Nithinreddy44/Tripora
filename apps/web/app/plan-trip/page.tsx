@@ -8,14 +8,19 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
+  Bus,
   Calendar,
   Check,
   Compass,
   ExternalLink,
+  Hotel,
   Loader2,
   MapPin,
+  Plane,
   Search,
   Sparkles,
+  Train,
   Users,
   Wallet,
   X,
@@ -135,6 +140,78 @@ function scoreDestinationMatch(d: DestinationSummary, rawQuery: string): number 
   return 0;
 }
 
+interface TravelTrainItem {
+  id: string;
+  provider_name: string;
+  train_number?: string | null;
+  train_name: string;
+  departure_station: string;
+  arrival_station: string;
+  departure_time?: string | null;
+  arrival_time?: string | null;
+  duration_minutes?: number | null;
+  travel_classes?: string[];
+  booking_url?: string | null;
+}
+
+interface TravelBusItem {
+  id: string;
+  provider_name: string;
+  operator_name: string;
+  bus_type?: string | null;
+  boarding_point?: string | null;
+  dropping_point?: string | null;
+  departure_time?: string | null;
+  arrival_time?: string | null;
+  duration_minutes?: number | null;
+  price_amount?: number | string | null;
+  currency?: string;
+  booking_url?: string | null;
+}
+
+interface TravelServiceItem {
+  id: string;
+  provider_name: string;
+  title: string;
+  subtitle?: string | null;
+  category: string;
+  price_amount?: number | string | null;
+  currency?: string | null;
+  rating?: number | null;
+  booking_url?: string | null;
+}
+
+interface LocalTransportItem {
+  mode: string;
+  title: string;
+  notes?: string | null;
+  estimated_fare_text?: string | null;
+}
+
+interface TravelHubBundle {
+  origin_query: string;
+  destination_name: string;
+  departure_date: string;
+  return_date?: string | null;
+  outbound_trains: TravelTrainItem[];
+  outbound_buses: TravelBusItem[];
+  outbound_flights: TravelServiceItem[];
+  stays: TravelServiceItem[];
+  local_transport: LocalTransportItem[];
+}
+
+function addDaysIso(baseIso: string, days: number): string {
+  const dt = new Date(`${baseIso}T00:00:00`);
+  dt.setDate(dt.getDate() + Math.max(1, days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function defaultTomorrowIso(): string {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + 1);
+  return dt.toISOString().slice(0, 10);
+}
+
 function PlanTripContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -159,6 +236,7 @@ function PlanTripContent() {
   });
 
   const [step, setStep] = useState(0);
+  const [originCity, setOriginCity] = useState("Hyderabad");
   const [destSearch, setDestSearch] = useState("");
   const [selectedSlug, setSelectedSlug] = useState(initialDestSlug);
   const [startDate, setStartDate] = useState("");
@@ -178,6 +256,9 @@ function PlanTripContent() {
   const [transportModes, setTransportModes] = useState<string[]>(["driving"]);
 
   const [trip, setTrip] = useState<TripDetail | null>(null);
+  const [travelBundle, setTravelBundle] = useState<TravelHubBundle | null>(null);
+  const [travelLoading, setTravelLoading] = useState(false);
+  const [activeTravelTab, setActiveTravelTab] = useState<"trains" | "buses" | "stays" | "flights">("trains");
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -247,6 +328,32 @@ function PlanTripContent() {
 
   const totalTravelers = adultsCount + childrenCount + infantsCount;
 
+  const loadTravelBundle = async (destSlug: string, customOrigin?: string) => {
+    const depDate = startDate || defaultTomorrowIso();
+    const retDate = endDate && endDate > depDate ? endDate : addDaysIso(depDate, durationDays);
+    setTravelLoading(true);
+    try {
+      const res = await api.post<TravelHubBundle>("/travel/search", {
+        origin_query: (customOrigin ?? originCity).trim() || "Hyderabad",
+        destination_slug: destSlug,
+        departure_date: depDate,
+        return_date: retDate,
+        is_round_trip: true,
+        adults: Math.max(1, adultsCount),
+        children: childrenCount,
+        rooms: Math.max(1, Math.ceil((adultsCount + childrenCount) / 2)),
+        accommodation_category: budgetTier === "budget" ? "hostel_or_budget" : budgetTier === "luxury" ? "luxury_resort" : "standard_hotel",
+        preferred_transport: "all",
+        currency,
+      });
+      setTravelBundle(res);
+    } catch {
+      setTravelBundle(null);
+    } finally {
+      setTravelLoading(false);
+    }
+  };
+
   const executeGenerate = async () => {
     if (totalTravelers < 1) {
       setErrorMsg("At least 1 traveler is required.");
@@ -279,7 +386,8 @@ function PlanTripContent() {
         transport_modes: transportModes,
       });
       setTrip(generated);
-      setStatusMsg("Your itinerary is ready and saved to your dashboard.");
+      setStatusMsg("Your trip plan is ready with trains, buses, and stays.");
+      void loadTravelBundle(selectedDest.slug);
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 401) {
         await refreshUser(true);
@@ -536,6 +644,21 @@ function PlanTripContent() {
                   </div>
                 </div>
               )}
+
+              {/* Starting From City */}
+              <div>
+                <label htmlFor="planner-origin-city" className="block text-xs text-[#A8B8B0] mb-1.5">
+                  Starting from (for trains, buses &amp; flights)
+                </label>
+                <input
+                  id="planner-origin-city"
+                  type="text"
+                  value={originCity}
+                  onChange={(e) => setOriginCity(e.target.value)}
+                  placeholder="e.g. Hyderabad, Mumbai, Bengaluru, Delhi"
+                  className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
+                />
+              </div>
 
               {/* Trip Duration & Dates */}
               <div className="border-t border-[#F5F3EC]/10 pt-5 space-y-4">
@@ -866,14 +989,14 @@ function PlanTripContent() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               {step < STEPS.length - 1 ? (
-                <>
+                <div key="step-actions-next" className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => void handleGenerate()}
                     disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}
                     className="rounded-xl px-3 py-2.5 text-xs font-medium text-[#A8B8B0] hover:text-[#E9B86A] disabled:opacity-40"
                   >
-                    Quick Create
+                    Quick Submit
                   </button>
                   <Button
                     type="button"
@@ -882,21 +1005,23 @@ function PlanTripContent() {
                     Continue
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                </>
+                </div>
               ) : (
-                <Button type="submit" disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}>
-                  {busy ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Creating Itinerary...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      Create My Itinerary
-                    </>
-                  )}
-                </Button>
+                <div key="step-actions-submit">
+                  <Button type="submit" disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        Submit
+                      </>
+                    )}
+                  </Button>
+                </div>
               )}
             </div>
           </div>
@@ -1009,6 +1134,271 @@ function PlanTripContent() {
           )}
         </div>
       </div>
+
+      {/* Post-Submit Complete Travel & Stay Details (Trains, Buses, Hotels, Flights, Local Transit) */}
+      {trip && (
+        <section
+          aria-label="Complete travel and accommodation details"
+          className="rounded-3xl border border-[#E9B86A]/30 bg-[#102B26]/80 p-5 sm:p-8 space-y-6"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F5F3EC]/10 pb-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E9B86A]">
+                Complete Travel &amp; Stay Guide
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-[#F5F3EC]">
+                Getting to {selectedDest?.name || trip.title} &amp; Where to Stay
+              </h2>
+              <p className="mt-1 text-xs text-[#A8B8B0]">
+                From <strong className="text-[#F5F3EC]">{originCity || "Hyderabad"}</strong> ·{" "}
+                {trip.duration_days} {trip.duration_days === 1 ? "day" : "days"} · {totalTravelers}{" "}
+                {totalTravelers === 1 ? "traveler" : "travelers"} · Est. Total{" "}
+                <strong className="text-[#E9B86A]">
+                  {formatMoney(Number(trip.estimated_total_usd || 0))}
+                </strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                aria-label="Update starting city"
+                value={originCity}
+                onChange={(e) => setOriginCity(e.target.value)}
+                placeholder="Starting city..."
+                className="rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3 py-2 text-xs text-[#F5F3EC] w-40"
+              />
+              <button
+                type="button"
+                onClick={() => selectedDest && void loadTravelBundle(selectedDest.slug)}
+                disabled={travelLoading}
+                className="rounded-xl border border-[#E9B86A]/50 bg-[#071411] px-3.5 py-2 text-xs font-semibold text-[#E9B86A] hover:bg-[#E9B86A]/10 disabled:opacity-50"
+              >
+                {travelLoading ? "Updating..." : "Update Routes"}
+              </button>
+              <Link
+                href={`/trips/${trip.id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#E9B86A] px-4 py-2 text-xs font-semibold text-[#071411]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                Open Full Editor
+              </Link>
+            </div>
+          </div>
+
+          {/* Travel Mode Tabs */}
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: "trains" as const, label: `Trains (${travelBundle?.outbound_trains.length ?? 0})`, icon: Train },
+              { id: "buses" as const, label: `Buses (${travelBundle?.outbound_buses.length ?? 0})`, icon: Bus },
+              { id: "stays" as const, label: `Hotels & Stays (${travelBundle?.stays.length ?? 0})`, icon: Hotel },
+              { id: "flights" as const, label: `Flights & Local (${(travelBundle?.outbound_flights.length ?? 0) + (travelBundle?.local_transport.length ?? 0)})`, icon: Plane },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTravelTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTravelTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-[#E9B86A] bg-[#E9B86A] text-[#071411]"
+                      : "border-[#F5F3EC]/15 bg-[#071411]/75 text-[#F5F3EC] hover:border-[#E9B86A]/50"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {travelLoading ? (
+            <div className="flex items-center gap-2 py-8 text-sm text-[#A8B8B0]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#E9B86A]" aria-hidden="true" />
+              Fetching trains, buses, hotels, and local transport...
+            </div>
+          ) : (
+            <>
+              {/* Trains Tab */}
+              {activeTravelTab === "trains" && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(travelBundle?.outbound_trains ?? []).length > 0 ? (
+                    travelBundle!.outbound_trains.map((t) => (
+                      <div
+                        key={t.id}
+                        className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold text-[#F5F3EC]">
+                              {t.train_number ? `${t.train_number} · ` : ""}
+                              {t.train_name}
+                            </p>
+                            <p className="text-xs text-[#A8B8B0]">
+                              {t.departure_station} → {t.arrival_station}
+                            </p>
+                          </div>
+                          <span className="rounded-md bg-[#E9B86A]/15 px-2 py-0.5 text-[10px] font-semibold text-[#E9B86A]">
+                            {t.provider_name}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#F5F3EC]/85">
+                          {t.departure_time || "Check schedule"} → {t.arrival_time || "Check arrival"}
+                          {t.duration_minutes ? ` · ${Math.floor(t.duration_minutes / 60)}h ${t.duration_minutes % 60}m` : ""}
+                        </p>
+                        {t.travel_classes && t.travel_classes.length > 0 && (
+                          <p className="text-[11px] text-[#A8B8B0]">
+                            Classes: {t.travel_classes.join(", ")}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-[#A8B8B0] md:col-span-2">
+                      No direct train routes returned for this corridor. Check the{" "}
+                      <Link href={`/travel?destination=${selectedDest?.slug ?? ""}`} className="text-[#E9B86A] underline">
+                        Travel Hub
+                      </Link>{" "}
+                      for nearby railway stations.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Buses Tab */}
+              {activeTravelTab === "buses" && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(travelBundle?.outbound_buses ?? []).length > 0 ? (
+                    travelBundle!.outbound_buses.map((b) => (
+                      <div
+                        key={b.id}
+                        className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold text-[#F5F3EC]">{b.operator_name}</p>
+                            <p className="text-xs text-[#A8B8B0]">{b.bus_type || "Intercity Bus"}</p>
+                          </div>
+                          {b.price_amount && (
+                            <span className="text-xs font-bold text-[#E9B86A]">
+                              {b.currency || currency} {b.price_amount}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#F5F3EC]/85">
+                          {b.boarding_point || originCity} → {b.dropping_point || selectedDest?.name}
+                        </p>
+                        <p className="text-[11px] text-[#A8B8B0]">
+                          {b.departure_time || "Schedule varies"} → {b.arrival_time || "See operator"}
+                        </p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-[#A8B8B0] md:col-span-2">
+                      No bus schedules returned for this route. Try updating your starting city or view{" "}
+                      <Link href={`/travel?destination=${selectedDest?.slug ?? ""}`} className="text-[#E9B86A] underline">
+                        Travel Hub
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Hotels & Stays Tab */}
+              {activeTravelTab === "stays" && (
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {(travelBundle?.stays ?? []).length > 0 ? (
+                    travelBundle!.stays.map((s) => (
+                      <div
+                        key={s.id}
+                        className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 space-y-2 flex flex-col justify-between"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-bold text-[#F5F3EC]">{s.title}</p>
+                            <Building2 className="h-4 w-4 shrink-0 text-[#E9B86A]" aria-hidden="true" />
+                          </div>
+                          {s.subtitle && <p className="text-xs text-[#A8B8B0]">{s.subtitle}</p>}
+                          <p className="text-[11px] text-[#A8B8B0]">
+                            {s.provider_name}
+                            {s.rating ? ` · ★ ${s.rating}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-[#F5F3EC]/10">
+                          <span className="text-xs font-bold text-[#E9B86A]">
+                            {s.price_amount ? `${s.currency || currency} ${s.price_amount}` : "Check rates"}
+                          </span>
+                          {s.booking_url && (
+                            <a
+                              href={s.booking_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-semibold text-[#F5F3EC] hover:text-[#E9B86A]"
+                            >
+                              View Stay →
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-[#A8B8B0] md:col-span-3">
+                      Browse verified hotels and hostels on{" "}
+                      <Link href={`/stays?destination=${selectedDest?.slug ?? ""}`} className="text-[#E9B86A] underline">
+                        Stays &amp; Hotels
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Flights & Local Transport Tab */}
+              {activeTravelTab === "flights" && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(travelBundle?.outbound_flights ?? []).map((f) => (
+                    <div
+                      key={f.id}
+                      className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 space-y-1.5"
+                    >
+                      <p className="text-sm font-bold text-[#F5F3EC]">{f.title}</p>
+                      {f.subtitle && <p className="text-xs text-[#A8B8B0]">{f.subtitle}</p>}
+                      <p className="text-xs font-semibold text-[#E9B86A]">
+                        {f.price_amount ? `${f.currency || currency} ${f.price_amount}` : f.provider_name}
+                      </p>
+                    </div>
+                  ))}
+                  {(travelBundle?.local_transport ?? []).map((lt, idx) => (
+                    <div
+                      key={`${lt.mode}-${idx}`}
+                      className="rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/80 p-4 space-y-1.5"
+                    >
+                      <p className="text-sm font-bold text-[#F5F3EC]">{lt.title}</p>
+                      {lt.notes && <p className="text-xs text-[#A8B8B0]">{lt.notes}</p>}
+                      {lt.estimated_fare_text && (
+                        <p className="text-xs font-semibold text-[#E9B86A]">{lt.estimated_fare_text}</p>
+                      )}
+                    </div>
+                  ))}
+                  {(travelBundle?.outbound_flights ?? []).length === 0 &&
+                    (travelBundle?.local_transport ?? []).length === 0 && (
+                      <p className="text-xs text-[#A8B8B0] md:col-span-2">
+                        Check local arrival and flight options in{" "}
+                        <Link href={`/travel?destination=${selectedDest?.slug ?? ""}`} className="text-[#E9B86A] underline">
+                          Travel Hub
+                        </Link>
+                        .
+                      </p>
+                    )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }
