@@ -247,7 +247,9 @@ html[data-theme="light"] .bg-\[\#071411\]\/75,
 html[data-theme="light"] .bg-\[\#071411\]\/70,
 html[data-theme="light"] .bg-\[\#071411\]\/65,
 html[data-theme="light"] .bg-\[\#071411\]\/60,
+html[data-theme="light"] .bg-\[\#071411\]\/55,
 html[data-theme="light"] .bg-\[\#071411\]\/50,
+html[data-theme="light"] .bg-\[\#071411\]\/40,
 html[data-theme="light"] .bg-\[\#050f0c\] {
   background-color: #F5F3EC !important;
   color: #071411;

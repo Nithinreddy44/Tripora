@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Clock, Compass, Loader2, MapPin, Search, Trash2, X } from "lucide-react";
+import { AlertCircle, ChevronDown, Clock, Compass, Loader2, MapPin, Search, Trash2, X } from "lucide-react";
 import type { RecentSearchItem, SearchSuggestionItem } from "@tripora/shared-types";
 import { api } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
@@ -202,7 +202,7 @@ export function DestinationSearchBar({
         className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-2xl border border-[#F5F3EC]/16 bg-[#0b1c18] p-2 shadow-lg transition-all duration-150 focus-within:border-[#E9B86A]/55 focus-within:shadow-xl"
       >
         {/* Destination Input */}
-        <div className="relative flex flex-1 items-center rounded-xl bg-[#071411]/55 px-3 h-11">
+        <div className="relative flex flex-1 items-center rounded-xl border border-[#F5F3EC]/10 bg-[#102B26]/50 px-3 h-11">
           <label htmlFor={inputId} className="visually-hidden">
             Search destinations by city, country, or attraction
           </label>
@@ -255,7 +255,7 @@ export function DestinationSearchBar({
         </div>
 
         {/* Duration Selector */}
-        <div className="sm:w-44 shrink-0">
+        <div className="relative sm:w-44 shrink-0">
           <label htmlFor={daysId} className="visually-hidden">
             Trip duration
           </label>
@@ -266,7 +266,7 @@ export function DestinationSearchBar({
               setDays(e.target.value);
               if (onSearchSubmit) onSearchSubmit(query.trim(), e.target.value);
             }}
-            className="h-11 w-full rounded-xl border border-[#F5F3EC]/12 bg-[#071411]/55 px-3 text-sm text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+            className="h-11 w-full appearance-none rounded-xl border border-[#F5F3EC]/12 bg-[#102B26]/50 pl-3 pr-9 text-sm text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
           >
             <option value="all" className="bg-[#0b1c18]">
               Any duration
@@ -278,6 +278,7 @@ export function DestinationSearchBar({
               4–5 days
             </option>
           </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
         </div>
 
         {/* Submit Button */}
