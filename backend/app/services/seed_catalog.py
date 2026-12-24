@@ -3,6 +3,11 @@ Curated global reference destination catalog (`is_seed_data=True`) spanning 6 co
 complete with structured Flight, Train, and Bus transit details and verified attraction coordinates.
 """
 
+from app.services.india_expansion_catalog import (
+    INDIA_EXPANSION_DESTINATIONS,
+    INDIA_EXPANSION_IMAGE_BY_SLUG,
+)
+
 GLOBAL_COUNTRIES = [
     ("IND", "India", "Asia", "INR", "en", "Asia/Kolkata"),
     ("JPN", "Japan", "Asia", "JPY", "ja", "Asia/Tokyo"),
@@ -46,6 +51,7 @@ IMAGE_BY_SLUG = {
     "andaman-havelock-india": "/images/destinations/andaman.jpg",
     "tirupati-india": "/images/destinations/tirupati.jpg",
     "araku-vizag-india": "/images/destinations/araku.jpg",
+    **INDIA_EXPANSION_IMAGE_BY_SLUG,
 }
 
 TRANSIT_UPDATES_EXISTING = {
@@ -871,4 +877,5 @@ NEW_GLOBAL_DESTINATIONS = [
             ("rk-beach-submarine-museum", "RK Beach & INS Kursura Submarine Museum", "heritage", "Decommissioned Indian Navy submarine museum set right on Visakhapatnam's waterfront.", 17.7172, 83.3302, 90),
         ],
     ),
+    *INDIA_EXPANSION_DESTINATIONS,
 ]

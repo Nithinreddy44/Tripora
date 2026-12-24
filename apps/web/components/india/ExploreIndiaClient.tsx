@@ -4,11 +4,11 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Compass, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, Compass, MapPin, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { DestinationMap, type MapMarkerItem } from "@/components/maps/DestinationMap";
 
-interface IndiaStateCoverageItem {
+export interface IndiaStateCoverageItem {
   id: string;
   slug: string;
   name: string;
@@ -25,7 +25,13 @@ interface IndiaStateCoverageItem {
   unverified_places: number;
 }
 
-interface IndiaCircuitItem {
+export interface IndiaStatesResponse {
+  states_count: number;
+  union_territories_count: number;
+  items: IndiaStateCoverageItem[];
+}
+
+export interface IndiaCircuitItem {
   id: string;
   slug: string;
   name: string;
@@ -51,26 +57,36 @@ interface IndiaPlaceSearchItem {
   is_hidden_gem: boolean;
 }
 
-export function ExploreIndiaClient() {
+export function ExploreIndiaClient({
+  initialStatesData = null,
+  initialCircuits = [],
+}: {
+  initialStatesData?: IndiaStatesResponse | null;
+  initialCircuits?: IndiaCircuitItem[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<"all" | "state" | "union_territory">("all");
   const [category, setCategory] = useState("");
   const [hiddenGemsOnly, setHiddenGemsOnly] = useState(false);
 
-  const { data: statesData, isLoading: statesLoading } = useQuery({
+  const {
+    data: statesData,
+    isLoading: statesLoading,
+    isError: statesError,
+    error: statesErrorObj,
+    refetch: refetchStates,
+  } = useQuery({
     queryKey: ["india-states"],
-    queryFn: () =>
-      api.get<{
-        states_count: number;
-        union_territories_count: number;
-        items: IndiaStateCoverageItem[];
-      }>("/india/states"),
+    queryFn: () => api.get<IndiaStatesResponse>("/india/states"),
+    initialData: initialStatesData ?? undefined,
+    retry: 2,
   });
 
   const { data: circuits = [] } = useQuery({
     queryKey: ["india-circuits"],
     queryFn: () => api.get<IndiaCircuitItem[]>("/india/circuits"),
+    initialData: initialCircuits.length > 0 ? initialCircuits : undefined,
   });
 
   const { data: searchData } = useQuery({
@@ -166,9 +182,12 @@ export function ExploreIndiaClient() {
             <option value="spiritual">Religious &amp; Spiritual</option>
             <option value="heritage">Historical &amp; Heritage</option>
             <option value="nature">Nature &amp; Landscape</option>
-            <option value="adventure">Adventure</option>
+            <option value="beaches">Beaches &amp; Islands</option>
+            <option value="adventure">Adventure &amp; Sports</option>
+            <option value="wildlife">Wildlife &amp; Parks</option>
             <option value="culture">Cultural &amp; Local</option>
-            <option value="beaches">Beaches</option>
+            <option value="food">Food &amp; Culinary</option>
+            <option value="family">Family &amp; Recreation</option>
           </select>
           <label className="inline-flex items-center gap-2 rounded-full border border-[#F5F3EC]/15 bg-[#0b1f1a] px-4 py-2.5 text-xs text-[#F5F3EC] cursor-pointer">
             <input
@@ -232,11 +251,52 @@ export function ExploreIndiaClient() {
 
       {/* State & UT Directory */}
       <section className="space-y-4">
-        <h2 className="font-heading text-xl font-bold text-[#F5F3EC]">
-          State &amp; Union Territory Directory ({filteredStates.length})
-        </h2>
-        {statesLoading ? (
-          <div className="p-8 text-center text-sm text-[#A8B8B0]">Loading India directory...</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-xl font-bold text-[#F5F3EC]">
+            State &amp; Union Territory Directory ({filteredStates.length})
+          </h2>
+          {statesData && (
+            <span className="text-xs text-[#A8B8B0]">
+              {statesData.items.filter((i) => i.total_places > 0).length} of {statesData.items.length}{" "}
+              states &amp; UTs with indexed tourist places
+            </span>
+          )}
+        </div>
+        {statesError ? (
+          <div className="rounded-2xl border border-red-400/35 bg-[#0b1f1a] p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-2 text-sm font-semibold text-red-300">
+                <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                Could not load India state directory
+              </p>
+              <p className="text-xs text-[#A8B8B0]">
+                {statesErrorObj instanceof Error
+                  ? statesErrorObj.message
+                  : "Backend API did not respond in time."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refetchStates()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E9B86A] px-4 py-2 text-xs font-semibold text-[#071411] hover:bg-[#f0c67e] cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
+        ) : statesLoading && filteredStates.length === 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="tripora-skeleton h-28 rounded-2xl border border-[#F5F3EC]/10"
+              />
+            ))}
+          </div>
+        ) : filteredStates.length === 0 ? (
+          <div className="rounded-2xl border border-[#F5F3EC]/12 bg-[#0b1f1a] p-6 text-sm text-[#A8B8B0]">
+            No states or union territories matched &ldquo;{query}&rdquo;. Clear filters to see all 36 regions.
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {filteredStates.map((st) => (
