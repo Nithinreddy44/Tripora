@@ -268,6 +268,17 @@ async def login(
     )
 
 
+@router.get("/session")
+async def get_session_status(auth: AuthContext | None = Depends(get_optional_auth)):
+    """Check current session status without returning 401 for unauthenticated visitors."""
+    if not auth:
+        return {"authenticated": False, "user": None}
+    return {
+        "authenticated": True,
+        "user": _build_user_out(auth.user, list(auth.roles), list(auth.permissions)),
+    }
+
+
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_session(
     request: Request,
