@@ -98,10 +98,10 @@ export function CountryDetailClient({ country }: { country: CountryDetailData })
             priority
             className="h-full w-full object-cover opacity-40"
           />
-          <div className="tripora-hero-overlay absolute inset-0 bg-gradient-to-b from-[#071411]/75 via-[#071411]/70 to-[#071411]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#071411]/80 via-[#071411]/75 to-[#071411]" />
         </div>
 
-        <div className="relative mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="tripora-hero-overlay relative mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <Link
             href="/international"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E9B86A] hover:underline mb-5"
@@ -126,7 +126,7 @@ export function CountryDetailClient({ country }: { country: CountryDetailData })
           <h1 className="font-heading text-3xl sm:text-5xl font-bold text-[#F5F3EC]">
             {country.flag} {country.name}
           </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#D3DDD8] leading-relaxed">
+          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#F5F3EC]/85 leading-relaxed">
             {country.description}
           </p>
 

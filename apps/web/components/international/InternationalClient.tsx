@@ -170,20 +170,20 @@ export function InternationalClient({
             alt="Explore the World with Tripora"
             fill
             priority
-            className="object-cover opacity-40"
+            className="object-cover opacity-45"
           />
-          <div className="tripora-hero-overlay absolute inset-0 bg-gradient-to-b from-[#071411]/75 via-[#071411]/70 to-[#071411]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#071411]/80 via-[#071411]/75 to-[#071411]" />
         </div>
 
-        <div className="relative mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div className="tripora-hero-overlay relative mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E9B86A]/40 bg-[#102B26]/85 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#E9B86A]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E9B86A]/45 bg-[#102B26]/90 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#E9B86A]">
               <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
               International Atlas · {overview?.total_countries ?? 44} Countries
             </span>
             <Link
               href="/india"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#F5F3EC]/25 bg-[#0b1c18]/85 px-3.5 py-1.5 text-xs font-semibold text-[#F5F3EC] hover:border-[#E9B86A] hover:text-[#E9B86A] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F5F3EC]/25 bg-white/95 px-4 py-1.5 text-xs font-semibold text-[#102B26] shadow-sm hover:bg-[#E9B86A] hover:border-[#E9B86A] transition-colors"
             >
               Looking for domestic trips? Explore India
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function InternationalClient({
           <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#F5F3EC] max-w-3xl">
             Explore the World with Tripora
           </h1>
-          <p className="mt-4 max-w-2xl text-sm sm:text-base text-[#D3DDD8] leading-relaxed">
+          <p className="mt-4 max-w-2xl text-sm sm:text-base text-[#F5F3EC]/85 leading-relaxed">
             Discover global countries, iconic cities, cultural heritage, island escapes, visa
             guidance, and estimated travel budgets across Asia, Europe, the Middle East, Africa,
             the Americas, and Oceania.
@@ -205,7 +205,7 @@ export function InternationalClient({
               e.preventDefault();
               setQuery(searchInput);
             }}
-            className="mt-7 flex flex-col sm:flex-row gap-3 max-w-3xl rounded-2xl border border-[#F5F3EC]/15 bg-[#0b1f1a]/90 p-2.5 backdrop-blur-md"
+            className="mt-7 flex flex-col sm:flex-row gap-2.5 max-w-3xl rounded-2xl border border-[#F5F3EC]/20 bg-[#0b1f1a]/95 p-2.5 backdrop-blur-md shadow-xl"
           >
             <div className="relative flex-1">
               <Search
@@ -217,18 +217,18 @@ export function InternationalClient({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search country, city, cuisine, or landmark (e.g. Japan, Paris, Petra)..."
-                className="w-full rounded-xl bg-transparent py-2.5 pl-10 pr-3 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0] focus:outline-none"
+                className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm text-[#F5F3EC] placeholder:text-[#A8B8B0] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E9B86A] px-5 py-2.5 text-sm font-semibold text-[#071411] hover:bg-[#f0c782] transition-colors cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#E9B86A] px-6 text-sm font-semibold text-[#102B26] hover:bg-[#f0c782] transition-colors cursor-pointer"
             >
               Search Global
             </button>
             <a
               href="#country-directory"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#F5F3EC]/20 bg-[#102B26] px-5 py-2.5 text-sm font-semibold text-[#F5F3EC] hover:border-[#E9B86A]/50 transition-colors"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#F5F3EC]/25 bg-[#102B26] px-5 text-sm font-semibold text-[#F5F3EC] hover:border-[#E9B86A]/60 transition-colors"
             >
               Explore Countries
             </a>
