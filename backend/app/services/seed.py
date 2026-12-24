@@ -455,6 +455,7 @@ async def ensure_seed_data(db: AsyncSession) -> None:
 
     # Ensure image MediaAssets exist by URL
     from datetime import datetime, timezone
+
     from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
 
     existing_assets = {

@@ -4,7 +4,6 @@ Asia, Europe, Middle East, Africa, North America, South America, and Oceania.
 Keeps India logically separated (/india) while sharing reusable destination & attraction models.
 """
 
-from datetime import date
 
 from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
 

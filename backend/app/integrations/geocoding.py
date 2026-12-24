@@ -184,7 +184,7 @@ class GeoapifyPlacesAdapter:
                     category_slug="historical",
                     latitude=float(lat),
                     longitude=float(lon),
-                    description=f"Verified landmark documented on Wikipedia.",
+                    description="Verified landmark documented on Wikipedia.",
                     provider="wikipedia",
                     external_id=str(pageid) if pageid else None,
                     source_url=f"https://en.wikipedia.org/?curid={pageid}" if pageid else "https://en.wikipedia.org",

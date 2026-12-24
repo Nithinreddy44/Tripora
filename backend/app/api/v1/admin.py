@@ -20,7 +20,14 @@ from app.integrations.payment_providers import list_payment_gateways_status
 from app.models.auth import Role, User, UserRole
 from app.models.bookings import BookingRecord, BookingSearchEvent
 from app.models.community import CommunityPost, KnowledgeDocument, Notification, Report, Review
-from app.models.geography import Attraction, Country, Destination, DestinationImage, MediaAsset, Region
+from app.models.geography import (
+    Attraction,
+    Country,
+    Destination,
+    DestinationImage,
+    MediaAsset,
+    Region,
+)
 from app.models.operations import (
     AIUsageLog,
     APIProviderConfig,
@@ -44,11 +51,6 @@ from app.services.import_pipeline import (
     commit_destination_import,
     preview_destination_import,
 )
-from app.services.tourism_quality import (
-    VALID_EDITORIAL_STATUSES,
-    compute_attraction_quality,
-    compute_destination_quality,
-)
 from app.services.notification_service import notify_user
 from app.services.payment_service import (
     admin_process_refund_service,
@@ -58,6 +60,11 @@ from app.services.payment_service import (
     serialize_refund,
 )
 from app.services.rag_service import ingest_verified_knowledge
+from app.services.tourism_quality import (
+    VALID_EDITORIAL_STATUSES,
+    compute_attraction_quality,
+    compute_destination_quality,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

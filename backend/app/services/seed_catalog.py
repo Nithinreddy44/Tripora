@@ -5,16 +5,13 @@ complete with structured Flight, Train, and Bus transit details and verified att
 
 from app.services.india_expansion_catalog import (
     INDIA_EXPANSION_DESTINATIONS,
-    INDIA_EXPANSION_IMAGE_BY_SLUG,
 )
 from app.services.international_catalog import (
-    COUNTRY_BY_ISO3,
     INTERNATIONAL_COUNTRIES,
     INTERNATIONAL_EXTRA_DESTINATIONS,
 )
 from app.services.shirdi_catalog import (
     SHIRDI_AND_NEARBY_DESTINATIONS,
-    SHIRDI_IMAGE_BY_SLUG,
 )
 from app.services.verified_media_registry import VERIFIED_MEDIA_REGISTRY
 
