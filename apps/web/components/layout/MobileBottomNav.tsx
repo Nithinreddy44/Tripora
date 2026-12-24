@@ -25,7 +25,7 @@ export function MobileBottomNav() {
     <div className="lg:hidden fixed bottom-3 inset-x-3 z-40 pointer-events-none no-print">
       <nav
         aria-label="Mobile quick navigation"
-        className="pointer-events-auto mx-auto max-w-md rounded-3xl border border-[#F5F3EC]/15 bg-[#0b1f1a]/92 p-1.5 shadow-[0_12px_36px_rgba(7,20,17,0.45)] backdrop-blur-xl"
+        className="pointer-events-auto mx-auto max-w-md rounded-3xl border border-[#F5F3EC]/15 bg-[#0b1f1a]/95 p-1.5 shadow-[0_12px_36px_rgba(7,20,17,0.22)] backdrop-blur-xl"
       >
         <ul className="grid grid-cols-5 gap-1">
           {items.map((item) => {
