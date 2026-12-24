@@ -77,9 +77,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      const session = await api.get<{ authenticated: boolean; user: AuthUser | null }>(
+      let session = await api.get<{ authenticated: boolean; user: AuthUser | null }>(
         "/auth/session"
       );
+      if ((!session.authenticated || !session.user) && hasSessionCookie()) {
+        try {
+          await api.post("/auth/refresh");
+          session = await api.get<{ authenticated: boolean; user: AuthUser | null }>(
+            "/auth/session"
+          );
+        } catch {
+          // Refresh token missing, expired, or revoked
+        }
+      }
       if (session.authenticated && session.user) {
         setUser(session.user);
       } else {

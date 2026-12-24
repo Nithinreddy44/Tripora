@@ -17,7 +17,33 @@ export interface ApiClientConfig {
 }
 
 export function createApiClient(config: ApiClientConfig) {
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let refreshPromise: Promise<boolean> | null = null;
+
+  async function tryRefreshSession(): Promise<boolean> {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
+      try {
+        const csrf = config.getCsrfToken?.();
+        const headers = new Headers({ "Content-Type": "application/json" });
+        if (csrf) {
+          headers.set("X-CSRF-Token", csrf);
+        }
+        const refreshRes = await fetch(`${config.baseUrl.replace(/\/$/, "")}/auth/refresh`, {
+          method: "POST",
+          headers,
+          credentials: "include",
+        });
+        return refreshRes.ok;
+      } catch {
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
+  async function request<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
     const url = `${config.baseUrl.replace(/\/$/, "")}${path}`;
     const headers = new Headers(init.headers);
     if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
@@ -33,6 +59,20 @@ export function createApiClient(config: ApiClientConfig) {
       headers,
       credentials: "include",
     });
+
+    if (
+      res.status === 401 &&
+      allowRefresh &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/register") &&
+      !path.startsWith("/auth/refresh") &&
+      !path.startsWith("/auth/logout")
+    ) {
+      const refreshed = await tryRefreshSession();
+      if (refreshed) {
+        return request<T>(path, init, false);
+      }
+    }
 
     if (!res.ok) {
       let detail = `Request failed (${res.status})`;

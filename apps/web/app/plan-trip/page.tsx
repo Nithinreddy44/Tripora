@@ -19,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { DestinationSummary, TripDetail } from "@tripora/shared-types";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import { useLocale } from "@/lib/locale-context";
@@ -56,6 +56,59 @@ const INTEREST_OPTIONS: Array<{ slug: string; label: string }> = [
   { slug: "nightlife", label: "Nightlife" },
 ];
 
+function normalizeSearchText(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function collapseRepeatedAndVowels(value: string): string {
+  return normalizeSearchText(value).replace(/[aeiou]+/g, "").replace(/(.)\1+/g, "$1");
+}
+
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const dp = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function scoreDestinationMatch(d: DestinationSummary, rawQuery: string): number {
+  const q = rawQuery.toLowerCase().trim();
+  if (!q) return 1;
+  const name = d.name.toLowerCase();
+  const country = d.country_name.toLowerCase();
+  const region = (d.region_name ?? "").toLowerCase();
+  const slug = d.slug.toLowerCase();
+
+  if (name === q) return 100;
+  if (name.startsWith(q)) return 90;
+  if (name.includes(q) || country.includes(q) || region.includes(q) || slug.includes(q)) return 75;
+
+  const qNorm = normalizeSearchText(q);
+  const nameNorm = normalizeSearchText(name);
+  if (qNorm.length >= 3) {
+    if (nameNorm.includes(qNorm)) return 65;
+    const dist = editDistance(qNorm, nameNorm);
+    const maxAllowed = qNorm.length <= 5 ? 1 : 2;
+    if (dist <= maxAllowed) return 55 - dist * 5;
+
+    const qCons = collapseRepeatedAndVowels(q);
+    const nameCons = collapseRepeatedAndVowels(name);
+    if (qCons.length >= 3 && (nameCons === qCons || nameCons.includes(qCons) || qCons.includes(nameCons))) {
+      return 50;
+    }
+  }
+  return 0;
+}
+
 const TRANSPORT_OPTIONS = [
   { key: "driving", label: "Driving", note: "Supported by OpenRouteService road routing when configured." },
   { key: "walking", label: "Walking", note: "Supported for short urban & heritage precincts." },
@@ -69,7 +122,7 @@ function PlanTripContent() {
   const searchParams = useSearchParams();
   const initialDestSlug = searchParams.get("destination") || "rameswaram-india";
   const editTripId = searchParams.get("tripId");
-  const { user } = useAuth();
+  const { user, openAuthModal, refreshUser } = useAuth();
   const { currency, setCurrency, formatMoney } = useLocale();
 
   useEffect(() => {
@@ -114,13 +167,20 @@ function PlanTripContent() {
   const filteredDestinations = useMemo(() => {
     const q = destSearch.toLowerCase().trim();
     if (!q) return destinations;
-    return destinations.filter(
-      (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.country_name.toLowerCase().includes(q) ||
-        (d.region_name && d.region_name.toLowerCase().includes(q))
-    );
+    return destinations
+      .map((d) => ({ dest: d, score: scoreDestinationMatch(d, q) }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.dest);
   }, [destinations, destSearch]);
+
+  useEffect(() => {
+    if (!destSearch.trim() || filteredDestinations.length === 0) return;
+    const stillVisible = filteredDestinations.some((d) => d.slug === selectedSlug);
+    if (!stillVisible) {
+      setSelectedSlug(filteredDestinations[0].slug);
+    }
+  }, [destSearch, filteredDestinations, selectedSlug]);
 
   const selectedDest = useMemo(
     () => destinations.find((d) => d.slug === selectedSlug) ?? destinations[0],
@@ -165,12 +225,7 @@ function PlanTripContent() {
 
   const totalTravelers = adultsCount + childrenCount + infantsCount;
 
-  const handleGenerate = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!user) {
-      router.push(`/login?next=${encodeURIComponent(`/plan-trip?destination=${selectedSlug}`)}`);
-      return;
-    }
+  const executeGenerate = async () => {
     if (dateValidationError) {
       setErrorMsg(dateValidationError);
       return;
@@ -200,14 +255,34 @@ function PlanTripContent() {
       setTrip(generated);
       setStatusMsg("Itinerary generated and saved to your dashboard.");
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        await refreshUser(true);
+        openAuthModal("login", {
+          subtitle: "Your session expired. Sign in to generate and save your itinerary.",
+          onSuccess: () => void executeGenerate(),
+        });
+        return;
+      }
       setErrorMsg(err instanceof Error ? err.message : "Could not generate itinerary.");
     } finally {
       setBusy(false);
     }
   };
 
+  const handleGenerate = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!user) {
+      openAuthModal("login", {
+        subtitle: "Sign in to generate and save your grounded itinerary.",
+        onSuccess: () => void executeGenerate(),
+      });
+      return;
+    }
+    await executeGenerate();
+  };
+
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-[1360px] px-4 pt-10 pb-24 sm:px-6 lg:px-8 lg:pb-10 space-y-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E9B86A]">
           Smart Trip Planner
@@ -222,13 +297,13 @@ function PlanTripContent() {
       </div>
 
       {/* 8-Step Interactive Progress Strip */}
-      <nav aria-label="Planner steps" className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+      <nav aria-label="Planner steps" className="flex overflow-x-auto pb-1 sm:grid sm:grid-cols-8 gap-2">
         {STEPS.map((label, idx) => (
           <button
             key={label}
             type="button"
             onClick={() => setStep(idx)}
-            className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
+            className={`shrink-0 min-w-[92px] sm:min-w-0 rounded-xl border px-2.5 py-2 text-left transition-colors ${
               step === idx
                 ? "border-[#E9B86A] bg-[#102B26] text-[#F5F3EC]"
                 : idx < step
@@ -271,12 +346,17 @@ function PlanTripContent() {
                 onChange={(e) => setSelectedSlug(e.target.value)}
                 className="w-full rounded-xl border border-[#F5F3EC]/20 bg-[#071411] px-3.5 py-2.5 text-sm text-[#F5F3EC]"
               >
-                {filteredDestinations.map((d) => (
+                {(filteredDestinations.length > 0 ? filteredDestinations : destinations).map((d) => (
                   <option key={d.id} value={d.slug}>
                     {d.name}, {d.country_name}
                   </option>
                 ))}
               </select>
+              {destSearch.trim() && filteredDestinations.length === 0 && (
+                <p className="text-xs text-[#E9B86A]">
+                  No destination matched &ldquo;{destSearch.trim()}&rdquo; — showing all destinations.
+                </p>
+              )}
 
               {selectedDest && (
                 <div className="flex flex-col sm:flex-row gap-4 rounded-2xl border border-[#F5F3EC]/15 bg-[#071411]/70 p-4">
