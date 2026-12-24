@@ -33,16 +33,11 @@ export function JourneyPortalGlobe({
 }: JourneyPortalGlobeProps) {
   const [paused, setPaused] = useState(false);
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [pointerOffset, setPointerOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) setPaused(true);
-
-    const checkViewport = () => setIsMobileViewport(window.innerWidth < 768);
-    checkViewport();
-    window.addEventListener("resize", checkViewport);
 
     try {
       const canvas = document.createElement("canvas");
@@ -51,11 +46,9 @@ export function JourneyPortalGlobe({
     } catch {
       setWebglReady(false);
     }
-
-    return () => window.removeEventListener("resize", checkViewport);
   }, []);
 
-  const showInteractive3D = webglReady === true && !isMobileViewport;
+  const showInteractive3D = webglReady === true;
 
   return (
     <div
