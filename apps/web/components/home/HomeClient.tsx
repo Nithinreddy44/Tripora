@@ -260,7 +260,7 @@ export function HomeClient({
         .slice(0, 8);
     }
     if (spotFilter === "adventure") {
-      return initialDestinations
+      return destinations
         .filter((d) => {
           const styles = (d.travel_styles || []).join(" ").toLowerCase();
           return styles.includes("adventure") || styles.includes("nature");
@@ -268,20 +268,20 @@ export function HomeClient({
         .slice(0, 8);
     }
     if (spotFilter === "beaches") {
-      return initialDestinations
+      return destinations
         .filter((d) => {
           const styles = (d.travel_styles || []).join(" ").toLowerCase();
           return styles.includes("beach") || styles.includes("coast");
         })
         .slice(0, 8);
     }
-    return initialDestinations
+    return destinations
       .filter((d) => {
         const styles = (d.travel_styles || []).join(" ").toLowerCase();
         return styles.includes("spiritual") || styles.includes("heritage");
       })
       .slice(0, 8);
-  }, [initialDestinations, spotFilter]);
+  }, [destinations, spotFilter]);
 
   // Interactive AI Planner Preview state (connects to real /api/v1/assistant/chat)
   const [aiPrompt, setAiPrompt] = useState(
@@ -292,10 +292,10 @@ export function HomeClient({
   const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
-    if (initialDestinations.length > 0 && !selectedDest) {
-      setSelectedDest(initialDestinations[0]);
+    if (destinations.length > 0 && !selectedDest) {
+      setSelectedDest(destinations[0]);
     }
-  }, [initialDestinations, selectedDest]);
+  }, [destinations, selectedDest]);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -357,7 +357,7 @@ export function HomeClient({
         llm_configured: boolean;
         provider: string;
       }>("/assistant/chat", {
-        destination_slug: selectedDest?.slug || initialDestinations[0]?.slug,
+        destination_slug: selectedDest?.slug || destinations[0]?.slug,
         message: aiPrompt.trim(),
       });
       setAiReply(res.answer);
@@ -374,7 +374,7 @@ export function HomeClient({
     }
   };
 
-  const spotlightDest = selectedDest ?? initialDestinations[0] ?? null;
+  const spotlightDest = selectedDest ?? destinations[0] ?? null;
 
   return (
     <div ref={rootRef} className="bg-[#071411] text-[#F5F3EC]">
@@ -418,7 +418,7 @@ export function HomeClient({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedDest(initialDestinations[0] ?? null);
+                      setSelectedDest(destinations[0] ?? null);
                       setGlobeZoom("earth");
                     }}
                     className={`cursor-pointer transition-colors ${
@@ -431,7 +431,7 @@ export function HomeClient({
                   <button
                     type="button"
                     onClick={() => {
-                      const asiaDest = initialDestinations.find((d) => d.country_name === "India" || d.country_name === "Japan");
+                      const asiaDest = destinations.find((d) => d.country_name === "India" || d.country_name === "Japan");
                       if (asiaDest) setSelectedDest(asiaDest);
                       setGlobeZoom("continent");
                     }}
@@ -635,7 +635,7 @@ export function HomeClient({
               href="/explore"
               className="inline-flex items-center gap-2 rounded-full bg-[#102B26] px-4 py-2 text-xs font-semibold text-[#F5F3EC] hover:bg-[#1D7162]"
             >
-              Browse all {initialDestinations.length}+ destinations
+              Browse all {destinations.length}+ destinations
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
