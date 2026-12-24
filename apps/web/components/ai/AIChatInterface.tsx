@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { History, MapPin, MessageSquarePlus, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, History, MapPin, MessageSquarePlus, Sparkles, Trash2, X } from "lucide-react";
 import { DestinationMap } from "@/components/maps/DestinationMap";
 import type {
   AIChatResponse,
@@ -356,23 +356,26 @@ export function AIChatInterface() {
         >
           {/* Context bar */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#F5F3EC]/10 pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="ai-dest-context" className="text-xs text-[#A8B8B0]">
+            <div className="flex w-full sm:w-auto flex-wrap items-center gap-2 min-w-0">
+              <label htmlFor="ai-dest-context" className="text-xs font-medium text-[#A8B8B0] shrink-0">
                 Context:
               </label>
-              <select
-                id="ai-dest-context"
-                value={destinationSlug}
-                onChange={(e) => setDestinationSlug(e.target.value)}
-                className="rounded-lg border border-[#F5F3EC]/15 bg-[#071411] px-2.5 py-1.5 text-xs text-[#F5F3EC]"
-              >
-                <option value="">All Global Destinations</option>
-                {destinations.map((d) => (
-                  <option key={d.id} value={d.slug}>
-                    {d.name}, {d.country_name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative min-w-0 flex-1 sm:flex-none">
+                <select
+                  id="ai-dest-context"
+                  value={destinationSlug}
+                  onChange={(e) => setDestinationSlug(e.target.value)}
+                  className="h-9 w-full sm:w-auto appearance-none rounded-xl border border-[#F5F3EC]/15 bg-[#071411] pl-3 pr-9 text-xs text-[#F5F3EC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                >
+                  <option value="">All Global Destinations</option>
+                  {destinations.map((d) => (
+                    <option key={d.id} value={d.slug}>
+                      {d.name}, {d.country_name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B8B0]" aria-hidden="true" />
+              </div>
               {tripId && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E9B86A]/40 bg-[#E9B86A]/10 px-2.5 py-1 text-[11px] text-[#E9B86A]">
                   Linked Trip
