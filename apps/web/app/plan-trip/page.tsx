@@ -226,6 +226,10 @@ function PlanTripContent() {
   const totalTravelers = adultsCount + childrenCount + infantsCount;
 
   const executeGenerate = async () => {
+    if (totalTravelers < 1) {
+      setErrorMsg("At least 1 traveler is required.");
+      return;
+    }
     if (dateValidationError) {
       setErrorMsg(dateValidationError);
       return;
@@ -455,27 +459,56 @@ function PlanTripContent() {
               </p>
               <div className="grid gap-4 sm:grid-cols-3">
                 {[
-                  { label: "Adults (13+)", val: adultsCount, min: 1, max: 20, set: setAdultsCount },
+                  { label: "Adults (13+)", val: adultsCount, min: 0, max: 20, set: setAdultsCount },
                   { label: "Children (2–12)", val: childrenCount, min: 0, max: 20, set: setChildrenCount },
                   { label: "Infants (<2)", val: infantsCount, min: 0, max: 10, set: setInfantsCount },
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="rounded-xl border border-[#F5F3EC]/15 bg-[#071411]/70 p-4 space-y-2"
+                    className="rounded-xl border border-[#F5F3EC]/15 bg-[#071411]/70 p-4 space-y-2.5"
                   >
                     <p className="text-xs text-[#A8B8B0]">{row.label}</p>
-                    <input
-                      type="number"
-                      aria-label={row.label}
-                      min={row.min}
-                      max={row.max}
-                      value={row.val}
-                      onChange={(e) => row.set(Math.max(row.min, Number(e.target.value)))}
-                      className="w-full rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] px-3 py-2 text-sm text-[#F5F3EC]"
-                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${row.label}`}
+                        disabled={row.val <= row.min}
+                        onClick={() => row.set(Math.max(row.min, row.val - 1))}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        aria-label={row.label}
+                        min={row.min}
+                        max={row.max}
+                        value={row.val}
+                        onChange={(e) => {
+                          const parsed = Number(e.target.value);
+                          if (Number.isNaN(parsed)) return;
+                          row.set(Math.min(row.max, Math.max(row.min, Math.trunc(parsed))));
+                        }}
+                        className="w-full min-w-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] px-2 py-2 text-center text-sm font-semibold text-[#F5F3EC]"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Increase ${row.label}`}
+                        disabled={row.val >= row.max}
+                        onClick={() => row.set(Math.min(row.max, row.val + 1))}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-[#F5F3EC]/20 bg-[#0b1c18] text-base font-semibold text-[#F5F3EC] disabled:opacity-35 hover:border-[#E9B86A]"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
+              {totalTravelers < 1 && (
+                <p className="rounded-lg border border-red-400/30 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+                  Please select at least 1 traveler (adult, child, or infant).
+                </p>
+              )}
             </div>
           )}
 
@@ -691,7 +724,7 @@ function PlanTripContent() {
                 </button>
               )}
 
-              <Button type="submit" disabled={busy || Boolean(dateValidationError)}>
+              <Button type="submit" disabled={busy || Boolean(dateValidationError) || totalTravelers < 1}>
                 {busy ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

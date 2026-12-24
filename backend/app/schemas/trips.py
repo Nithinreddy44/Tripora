@@ -86,7 +86,7 @@ class TripCreateIn(BaseModel):
     end_date: DateType | None = None
     duration_days: int = Field(default=2, ge=1, le=21)
     travelers_count: int = Field(default=2, ge=1, le=30)
-    adults_count: int = Field(default=2, ge=1, le=20)
+    adults_count: int = Field(default=2, ge=0, le=20)
     children_count: int = Field(default=0, ge=0, le=20)
     infants_count: int = Field(default=0, ge=0, le=10)
     budget_tier: str = Field(default="moderate", pattern="^(budget|moderate|standard|premium|luxury)$")
@@ -105,6 +105,8 @@ class TripCreateIn(BaseModel):
             if diff > 21:
                 raise ValueError("Maximum supported trip duration is 21 days.")
             self.duration_days = diff
+        if self.adults_count + self.children_count + self.infants_count < 1:
+            raise ValueError("At least 1 traveler is required.")
         self.travelers_count = max(self.travelers_count, self.adults_count + self.children_count)
         return self
 
@@ -116,7 +118,7 @@ class TripGenerateIn(BaseModel):
     end_date: DateType | None = None
     duration_days: int = Field(default=2, ge=1, le=21)
     travelers_count: int = Field(default=2, ge=1, le=30)
-    adults_count: int = Field(default=2, ge=1, le=20)
+    adults_count: int = Field(default=2, ge=0, le=20)
     children_count: int = Field(default=0, ge=0, le=20)
     infants_count: int = Field(default=0, ge=0, le=10)
     budget_tier: str = Field(default="moderate", pattern="^(budget|moderate|standard|premium|luxury)$")
@@ -135,6 +137,8 @@ class TripGenerateIn(BaseModel):
             if diff > 21:
                 raise ValueError("Maximum supported trip duration is 21 days.")
             self.duration_days = diff
+        if self.adults_count + self.children_count + self.infants_count < 1:
+            raise ValueError("At least 1 traveler is required.")
         if self.adults_count == 2 and self.children_count == 0 and self.travelers_count != 2:
             self.adults_count = self.travelers_count
         else:
