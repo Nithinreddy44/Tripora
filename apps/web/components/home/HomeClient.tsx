@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -13,6 +14,7 @@ import {
   Building2,
   Bus,
   Calendar,
+  ChevronDown,
   Clock,
   Compass,
   Navigation,
@@ -218,6 +220,13 @@ export function HomeClient({
   const { formatMoney, t } = useLocale();
   const quickDates = useMemo(() => getHomeQuickDates(), []);
 
+  const { data: destinations = initialDestinations } = useQuery({
+    queryKey: ["home-destinations"],
+    queryFn: () => api.get<DestinationSummary[]>("/destinations?featured=true&limit=24"),
+    initialData: initialDestinations.length > 0 ? initialDestinations : undefined,
+    staleTime: 60_000,
+  });
+
   const [selectedDest, setSelectedDest] = useState<DestinationSummary | null>(
     () => initialDestinations[0] ?? null
   );
@@ -236,10 +245,17 @@ export function HomeClient({
   const [quickDep, setQuickDep] = useState(quickDates.dep);
   const [quickRet, setQuickRet] = useState(quickDates.ret);
 
+  useEffect(() => {
+    if (destinations.length > 0 && !selectedDest) {
+      setSelectedDest(destinations[0]);
+      setQuickDestSlug(destinations[0].slug);
+    }
+  }, [destinations, selectedDest]);
+
   const filteredSpots = useMemo(() => {
-    if (spotFilter === "popular") return initialDestinations.slice(0, 8);
+    if (spotFilter === "popular") return destinations.slice(0, 8);
     if (spotFilter === "india") {
-      return initialDestinations
+      return destinations
         .filter((d) => d.country_name.toLowerCase().includes("india"))
         .slice(0, 8);
     }
@@ -505,7 +521,7 @@ export function HomeClient({
 
             <div className="min-w-0 w-full lg:col-span-6">
               <JourneyPortalGlobe
-                destinations={initialDestinations}
+                destinations={destinations}
                 selected={selectedDest}
                 onSelect={(d) => {
                   setSelectedDest(d);
@@ -688,17 +704,24 @@ export function HomeClient({
 
               <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
                 <span>Destination</span>
-                <select
-                  value={quickDestSlug}
-                  onChange={(e) => setQuickDestSlug(e.target.value)}
-                  className="w-full rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] px-3 py-2 text-sm text-[#071411]"
-                >
-                  {initialDestinations.map((d) => (
-                    <option key={d.slug} value={d.slug}>
-                      {d.name}, {d.country_name}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={quickDestSlug}
+                    onChange={(e) => setQuickDestSlug(e.target.value)}
+                    className="h-10 w-full appearance-none rounded-xl border border-[#102B26]/15 bg-[#F5F3EC] pl-3 pr-9 text-sm text-[#071411] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9B86A]/60 cursor-pointer"
+                  >
+                    {destinations.length === 0 ? (
+                      <option value="rameswaram-india">Loading destinations...</option>
+                    ) : (
+                      destinations.map((d) => (
+                        <option key={d.slug} value={d.slug}>
+                          {d.name}, {d.country_name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]" aria-hidden="true" />
+                </div>
               </label>
 
               <label className="block space-y-1 text-[11px] font-medium text-[#475569]">
