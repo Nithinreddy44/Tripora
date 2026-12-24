@@ -140,7 +140,17 @@ class GeoapifyPlacesAdapter:
                 if places:
                     return places
 
-        # Fallback: Wikipedia GeoSearch for nearby verified notable landmarks (no API key required)
+        # Primary free lifelong source (no API key required): OpenStreetMap Overpass API
+        osm_places = await self._search_overpass_places(
+            latitude=latitude,
+            longitude=longitude,
+            radius_meters=min(radius_meters, 20000),
+            limit=limit,
+        )
+        if osm_places:
+            return osm_places
+
+        # Fallback: Filtered Wikipedia GeoSearch (excluding districts, constituencies, stations, battles)
         wiki_data, wiki_err = await timed_get_json(
             db,
             "wikipedia",
@@ -150,7 +160,7 @@ class GeoapifyPlacesAdapter:
                 "list": "geosearch",
                 "gscoord": f"{latitude}|{longitude}",
                 "gsradius": min(radius_meters, 10000),
-                "gslimit": min(max(limit, 1), 12),
+                "gslimit": 25,
                 "format": "json",
             },
             timeout=6.0,
@@ -165,6 +175,8 @@ class GeoapifyPlacesAdapter:
             lon = item.get("lon")
             if not title or lat is None or lon is None:
                 continue
+            if _is_non_tourist_wiki_title(title):
+                continue
             pageid = item.get("pageid")
             fallback_places.append(
                 NormalizedPlaceCandidate(
@@ -172,13 +184,137 @@ class GeoapifyPlacesAdapter:
                     category_slug="historical",
                     latitude=float(lat),
                     longitude=float(lon),
-                    description=f"Notable landmark documented on Wikipedia near ({latitude:.3f}, {longitude:.3f}).",
+                    description=f"Verified landmark documented on Wikipedia.",
                     provider="wikipedia",
                     external_id=str(pageid) if pageid else None,
                     source_url=f"https://en.wikipedia.org/?curid={pageid}" if pageid else "https://en.wikipedia.org",
                 )
             )
+            if len(fallback_places) >= limit:
+                break
         return fallback_places
+
+    async def _search_overpass_places(
+        self,
+        latitude: float,
+        longitude: float,
+        radius_meters: int = 15000,
+        limit: int = 12,
+    ) -> list[NormalizedPlaceCandidate]:
+        """Lifelong free OpenStreetMap Overpass query for real tourist attractions, temples, forts, and nature spots."""
+        import httpx
+
+        query = (
+            f"[out:json][timeout:10];"
+            f"("
+            f'nwr["tourism"~"attraction|museum|viewpoint|theme_park|zoo"]["name"](around:{radius_meters},{latitude},{longitude});'
+            f'nwr["historic"~"monument|fort|temple|palace|archaeological_site|memorial|castle"]["name"](around:{radius_meters},{latitude},{longitude});'
+            f'nwr["natural"~"waterfall|peak|beach|cave_entrance"]["name"](around:{radius_meters},{latitude},{longitude});'
+            f'nwr["amenity"="place_of_worship"]["name"](around:{min(radius_meters, 12000)},{latitude},{longitude});'
+            f");"
+            f"out center {min(max(limit * 3, 24), 60)};"
+        )
+        try:
+            async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": "TriporaTravelAtlas/1.0"}) as client:
+                resp = await client.post(
+                    "https://overpass-api.de/api/interpreter",
+                    data={"data": query},
+                )
+                if resp.status_code != 200:
+                    return []
+                data = resp.json()
+        except Exception:
+            return []
+
+        results: list[NormalizedPlaceCandidate] = []
+        seen: set[str] = set()
+        for el in data.get("elements", []):
+            tags = el.get("tags") or {}
+            name = (tags.get("name:en") or tags.get("name") or "").strip()
+            if not name:
+                continue
+            norm = name.lower()
+            if norm in seen:
+                continue
+            seen.add(norm)
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if lat is None or lon is None:
+                continue
+
+            tourism = tags.get("tourism", "")
+            historic = tags.get("historic", "")
+            natural = tags.get("natural", "")
+            amenity = tags.get("amenity", "")
+
+            if amenity == "place_of_worship" or historic == "temple":
+                cat = "religious"
+                kind = tags.get("religion", "spiritual").title() + " place of worship"
+            elif tourism == "museum":
+                cat = "museum"
+                kind = "Museum"
+            elif natural in ("waterfall", "peak", "cave_entrance"):
+                cat = "nature"
+                kind = natural.replace("_", " ").title()
+            elif natural == "beach":
+                cat = "beach"
+                kind = "Beach"
+            elif historic:
+                cat = "historical"
+                kind = historic.replace("_", " ").title()
+            else:
+                cat = "cultural"
+                kind = tourism.replace("_", " ").title() or "Tourist attraction"
+
+            osm_type = el.get("type", "node")
+            osm_id = el.get("id")
+            results.append(
+                NormalizedPlaceCandidate(
+                    name=name,
+                    category_slug=cat,
+                    latitude=float(lat),
+                    longitude=float(lon),
+                    description=tags.get("description") or f"{kind} mapped on OpenStreetMap.",
+                    address=tags.get("addr:full") or tags.get("addr:city"),
+                    website_url=tags.get("website"),
+                    opening_hours=tags.get("opening_hours"),
+                    provider="openstreetmap",
+                    external_id=f"{osm_type}/{osm_id}" if osm_id else None,
+                    source_url=f"https://www.openstreetmap.org/{osm_type}/{osm_id}" if osm_id else "https://www.openstreetmap.org",
+                )
+            )
+            if len(results) >= limit:
+                break
+        return results
+
+
+_NON_TOURIST_WIKI_TOKENS = (
+    "district",
+    "constituency",
+    "lok sabha",
+    "vidhan sabha",
+    "taluka",
+    "tehsil",
+    "railway station",
+    "airport",
+    "siege of",
+    "battle of",
+    "municipal",
+    "municipality",
+    "census",
+    "election",
+    "highway",
+    "expressway",
+    "ward ",
+    "hospital",
+    "medical college",
+    "university",
+)
+
+
+def _is_non_tourist_wiki_title(title: str) -> bool:
+    low = title.lower()
+    return any(tok in low for tok in _NON_TOURIST_WIKI_TOKENS)
 
 
 geoapify_adapter = GeoapifyPlacesAdapter()

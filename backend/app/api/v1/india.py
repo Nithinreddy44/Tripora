@@ -309,7 +309,7 @@ async def discover_india_state_places(
         raise HTTPException(status_code=404, detail="Indian state or union territory not found")
 
     cleaned_district = (district or "").strip() or None
-    cache_key = f"india_state_places:{state_slug}:{(cleaned_district or 'all').lower()}"
+    cache_key = f"india_state_places:v2:{state_slug}:{(cleaned_district or 'all').lower()}"
     cached = await cache_service.get_json(cache_key)
     if cached:
         return cached
@@ -335,6 +335,42 @@ async def discover_india_state_places(
     center_lat = state_reg.latitude or 20.5937
     center_lon = state_reg.longitude or 78.9629
     center_resolved = False
+
+    # Include verified published attractions in this state first when viewing the state overview
+    if not cleaned_district:
+        state_attr_rows = (
+            await db.execute(
+                select(Attraction, AttractionCategory.slug, Destination.name)
+                .join(Destination, Destination.id == Attraction.destination_id)
+                .join(AttractionCategory, AttractionCategory.id == Attraction.category_id)
+                .where(
+                    Destination.country_id == india.id,
+                    Destination.region_id == state_reg.id,
+                    Destination.deleted_at.is_(None),
+                    Attraction.deleted_at.is_(None),
+                    Attraction.is_published.is_(True),
+                )
+                .order_by(Attraction.name.asc())
+                .limit(12)
+            )
+        ).all()
+        for attr, cat_slug, dest_name in state_attr_rows:
+            norm = attr.name.strip().lower()
+            if norm in seen_names:
+                continue
+            seen_names.add(norm)
+            places.append(
+                {
+                    "name": attr.name,
+                    "category_slug": cat_slug,
+                    "latitude": attr.latitude,
+                    "longitude": attr.longitude,
+                    "description": attr.description,
+                    "provider": "tripora-verified",
+                    "source_url": attr.website_url,
+                    "district": attr.district_name or dest_name,
+                }
+            )
 
     for hub in hub_names:
         summary = await wikipedia_adapter.fetch_summary(db, f"{hub}, {state_reg.name}, India")
